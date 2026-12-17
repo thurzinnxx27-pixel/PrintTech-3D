@@ -826,6 +826,51 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
 
+
+/* PRINTTECH 3D — primeira etapa da renovação da vitrine */
+.hero{padding:clamp(76px,9vw,116px) 24px clamp(66px,8vw,96px);background:radial-gradient(ellipse at 50% 0%,rgba(7,155,73,.17),transparent 58%),linear-gradient(180deg,var(--bg),var(--bg-soft))}
+.hero::before{opacity:.48;background-size:26px 26px}
+.hero-inner{max-width:900px}
+.hero .pill{margin-bottom:30px;padding:9px 17px;letter-spacing:.01em}
+.hero h1{max-width:880px;margin:0 auto 22px;font-size:clamp(38px,6.5vw,68px);line-height:1.02;letter-spacing:-.055em}
+.hero-sub{max-width:650px;margin:0 auto 32px;font-size:clamp(16px,2vw,18px);line-height:1.75}
+.hero-actions{gap:14px}
+.hero-actions .btn{min-height:50px;border-radius:14px}
+.hero-trust{gap:12px 24px;margin-top:34px;font-size:13px}
+.hero-trust span{padding:8px 12px;border:1px solid var(--border);border-radius:999px;background:color-mix(in srgb,var(--bg) 78%,transparent)}
+#produtos .section{padding:58px 0 82px}
+#produtos .section-head{align-items:flex-start;margin-bottom:26px}
+.pl-section-kicker{display:inline-block;margin-bottom:9px;color:var(--green-dark);font-size:11px;font-weight:800;letter-spacing:.14em}
+#produtos .section-head h2{font-size:clamp(27px,4vw,36px);letter-spacing:-.045em}
+#produtos .section-head p{font-size:14px}
+#produtos .pl-search-wrap{width:min(100%,680px);margin-bottom:20px}
+#produtos .filter-btn{padding:9px 17px}
+.how-it-works{padding:72px 24px}
+.how-grid{gap:22px;margin-top:34px}
+.how-step{padding:26px 22px;border:1px solid var(--border);border-radius:20px;background:var(--bg);box-shadow:var(--shadow-sm);transition:transform .22s,box-shadow .22s,border-color .22s}
+.how-step:hover{transform:translateY(-4px);border-color:var(--green);box-shadow:var(--shadow-md)}
+.how-icon{border-radius:18px}
+.about-section{padding:76px 24px}
+.testimonials{padding:72px 24px}
+@media(max-width:620px){
+ .hero{padding:66px 18px 60px}
+ .hero .pill{margin-bottom:22px;font-size:12px}
+ .hero h1{font-size:clamp(35px,10vw,48px);line-height:1.04}
+ .hero-sub{font-size:15px;line-height:1.65;margin-bottom:26px}
+ .hero-actions{display:grid;grid-template-columns:1fr;max-width:360px;margin:0 auto}
+ .hero-actions .btn{width:100%;justify-content:center}
+ .hero-trust{gap:8px;margin-top:26px;font-size:11px}
+ .hero-trust span{padding:7px 9px}
+ #produtos .section{padding:42px 0 60px}
+ #produtos .section-head{margin-bottom:20px}
+ .how-it-works,.testimonials,.about-section{padding:54px 18px}
+ .how-step{padding:22px 18px}
+}
+@media(prefers-reduced-motion:reduce){
+ .how-step{transition:none}
+ .how-step:hover{transform:none}
+}
+
 </style>
 </head>
 <body>
@@ -896,14 +941,49 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
   <section class="hero">
     <div class="hero-inner fade-in">
       <span class="pill">✦ Impressão 3D sob demanda</span>
-      <h1>Peças únicas,<br><span class="accent">impressas camada por camada</span></h1>
-      <p class="hero-sub">Decoração, utilidades e presentes personalizados com acabamento profissional. Escolha seu modelo e faça o pedido em minutos.</p>
+      <h1>Ideias que ganham forma.<br><span class="accent">Detalhes que fazem a diferença.</span></h1>
+      <p class="hero-sub">Encontre peças criativas para decorar, organizar e presentear. Escolha seus produtos ou peça uma impressão 3D sob medida com atendimento próximo e cuidadoso.</p>
       <div class="hero-actions"><a href="#produtos" class="btn btn-primary btn-lg">Ver produtos</a><a href="#calculadora" class="btn btn-outline btn-lg">Calcular impressão</a></div>
       <div class="hero-trust">
         <span>✓ Feito sob demanda</span><span>✓ Qualidade Garantida</span><span>✓ Pagamento via Pix após confirmação do valor final</span>
       </div>
     </div>
   </section>
+
+  <div class="container" id="produtos">
+    <div class="a1-warning fade-in" style="margin-top: 64px;">
+      <div class="a1-warning-icon">⚠️</div>
+      <div class="a1-warning-text">
+        <strong>Atenção ao tamanho da impressão</strong>
+        <span>Atualmente, produzo apenas peças que caibam na mesa da <strong>Bambu Lab A1 mini</strong> (limite máximo de 180 × 180 × 180 mm).</span>
+      </div>
+    </div>
+
+    <div class="section">
+      <div class="section-head fade-in">
+        <div><span class="pl-section-kicker">VITRINE PRINTTECH</span><h2>Encontre sua próxima peça</h2><p>Explore os modelos disponíveis e escolha seus favoritos.</p></div>
+      </div>
+      <div class="pl-search-wrap fade-in" id="product-search-wrap">
+        <label class="pl-search-box" for="product-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-4-4"></path></svg>
+          <input id="product-search" type="search" autocomplete="off" placeholder="Buscar produtos pelo nome..." aria-label="Buscar produtos" oninput="handleProductSearchInput(this.value)" onfocus="showProductSearchSuggestions()">
+          <button type="button" class="pl-search-clear" id="product-search-clear" aria-label="Limpar pesquisa" onclick="clearProductSearch(event)" hidden>×</button>
+        </label>
+        <div class="pl-search-suggestions" id="product-search-suggestions" role="listbox" aria-label="Sugestões de produtos"></div>
+      </div>
+      <div class="filters-container fade-in" id="category-filters"></div>
+      
+      <!-- SKELETON LOADING INICIAL -->
+      <div id="product-grid" class="product-grid">
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+        <div class="skeleton-card"><div class="skeleton-img"></div><div class="skeleton-text"></div><div class="skeleton-text short"></div><div class="skeleton-pill"></div></div>
+      </div>
+    </div>
+  </div>
 
   <section class="how-it-works">
     <div class="container">
@@ -914,6 +994,55 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
         <div class="how-step fade-in"><div class="how-icon">🛍️</div><h3>1. Escolha</h3><p>Navegue pela vitrine ou mande um modelo do MakerWorld no WhatsApp.</p></div>
         <div class="how-step fade-in" style="transition-delay: 0.1s;"><div class="how-icon">💳</div><h3>2. Pagamento</h3><p>Receba o valor final com o frete confirmado e faça o Pix. Envie o comprovante pelo WhatsApp.</p></div>
         <div class="how-step fade-in" style="transition-delay: 0.2s;"><div class="how-icon">📦</div><h3>3. Produção</h3><p>Imprimo sua peça com todo cuidado e envio para o seu endereço.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="testimonials">
+    <div class="container">
+      <div class="section-head fade-in" style="justify-content: center; text-align: center;">
+        <div><h2>O que dizem meus clientes</h2><p>A opinião de quem já recebeu a peça em casa.</p></div>
+      </div>
+      <div class="testimonials-carousel" id="testimonials-carousel">
+        <button type="button" class="testimonial-nav" id="testimonials-prev" onclick="moveTestimonials(-1)" aria-label="Avaliações anteriores">‹</button>
+        <div class="testimonials-viewport" id="testimonials-viewport">
+          <div class="testimonials-grid" id="testimonials-grid">
+            <div class="empty fade-in" style="width:100%;">Nenhuma avaliação ainda. Seja o primeiro a comprar e avaliar! 💚</div>
+          </div>
+        </div>
+        <button type="button" class="testimonial-nav" id="testimonials-next" onclick="moveTestimonials(1)" aria-label="Próximas avaliações">›</button>
+      </div>
+      <div class="testimonials-dots" id="testimonials-dots" aria-label="Navegação das avaliações"></div>
+    </div>
+  </section>
+
+
+  <div class="container">
+    <div class="pl-promo-alert fade-in">
+      <div><strong>🏷️ Quer saber quando houver promoções?</strong><span>Ative os avisos enquanto estiver navegando pela loja.</span></div>
+      <button id="pl-promo-subscribe" type="button" onclick="togglePromotionAlerts()">Ativar avisos</button>
+    </div>
+  </div>
+
+<section class="printcalc-section" id="calculadora"><div class="container"><div class="section-head" style="justify-content:center;text-align:center"><div><h2>Calcule sua impressão 3D</h2><p>Faça uma estimativa com o peso e o tempo informados pelo Bambu Studio.</p></div></div><div class="printcalc-card"><p class="muted" style="font-size:13px;margin-bottom:16px">Use os dados de fatiamento do seu modelo. A estimativa considera PLA, tempo de máquina, preparação e descontos por quantidade.</p><form id="printcalc-form" onsubmit="submitPrintCalculation(event)"><div class="printcalc-grid"><label class="field"><span>Peso (gramas) *</span><input id="pc-weight" type="number" min="1" max="5000" step="0.1" required placeholder="Ex.: 85"></label><div class="field"><span>Tempo *</span><div class="printcalc-grid" style="grid-template-columns:1fr 1fr"><input id="pc-hours" type="number" min="0" max="200" required placeholder="Horas"><input id="pc-minutes" type="number" min="0" max="59" value="0" required placeholder="Minutos"></div></div><label class="field"><span>Quantidade *</span><input id="pc-quantity" type="number" min="1" max="100" value="1" required></label><label class="field"><span>Cor disponível *</span><select id="pc-color" required><option value="">Carregando cores...</option></select></label></div><label class="field"><span>Para que será usada a peça? *</span><input id="pc-use" maxlength="180" required placeholder="Ex.: decoração, suporte, peça funcional..."></label><label class="field"><span>Detalhes adicionais</span><textarea id="pc-notes" maxlength="1200" rows="3"></textarea></label><div id="pc-result" class="printcalc-result hidden" aria-live="polite"></div><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn btn-outline" type="button" onclick="calculatePrintEstimate()">Calcular estimativa</button><button class="btn btn-primary" type="submit" id="pc-submit">Solicitar orçamento</button></div><p class="printcalc-note">A estimativa não é preço fechado. A PrintTech 3D confere os dados e confirma o orçamento. O frete é combinado separadamente.</p><p id="pc-error" class="error"></p></form></div></div></section>
+  <section class="faq-section">
+    <div class="container">
+      <div class="section-head fade-in" style="justify-content: center; text-align: center;">
+        <div><h2>Perguntas Frequentes</h2><p>Ficou com alguma dúvida? A resposta pode estar aqui.</p></div>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-item fade-in">
+          <div class="faq-question" onclick="toggleFaq(this)">Qual é o prazo de produção e entrega? <span>+</span></div>
+          <div class="faq-answer">O prazo de produção varia de 2 a 5 dias úteis, dependendo da complexidade da peça. Após a postagem, o prazo de entrega depende dos Correios ou transportadora, geralmente de 3 a 10 dias úteis.</div>
+        </div>
+        <div class="faq-item fade-in" style="transition-delay: 0.1s;">
+          <div class="faq-question" onclick="toggleFaq(this)">Qual material você utiliza? <span>+</span></div>
+          <div class="faq-answer">Utilizo filamento PLA de alta qualidade, que é biodegradável, não tóxico e possui um excelente acabamento. É ideal para peças decorativas e utilidades do dia a dia.</div>
+        </div>
+        <div class="faq-item fade-in" style="transition-delay: 0.2s;">
+          <div class="faq-question" onclick="toggleFaq(this)">Posso encomendar um modelo personalizado? <span>+</span></div>
+          <div class="faq-answer">Com certeza! Basta me enviar o link do modelo (do MakerWorld, Thingiverse, etc.) no WhatsApp. Vou verificar se ele cabe na A1 mini e te passar o orçamento.</div>
+        </div>
       </div>
     </div>
   </section>

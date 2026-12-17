@@ -3922,6 +3922,10 @@ async function loadCustomRequests(){
       <div class="crm-item-head"><strong>${esc(r.customerName||"Cliente")}</strong><span class="badge">${r.source === "assistente_ia" ? "🤖 Criada pela IA · " : ""}${esc(({recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada",recusada:"Cancelada / recusada",concluida:"Concluída"})[r.status]||r.status||"Recebida")}</span></div>
       <div class="crm-muted">${esc(r.customerPhone||"")} ${r.userId?"· Conta vinculada":"· Sem conta vinculada"} ${r.source === "assistente_ia" ? "· 🤖 Criada pela IA" : ""}</div>
       <p style="font-size:13px;margin:8px 0">${esc(r.description||"")}</p><div class="crm-muted">${Number(r.quantity)||1} unidade(s) ${r.color?"· "+esc(r.color):""} ${r.measures?"· "+esc(r.measures):""}</div>
+       \${r.intendedUse?\`<p class="crm-muted">Finalidade: \${esc(r.intendedUse)}</p>\`:""}
+       \${r.printCalculation?\`<div class="crm-item" style="margin:8px 0"><strong>Estimativa do cliente: \${fmt(r.printCalculation.estimatedTotal||0)}</strong><div class="crm-muted">\${r.printCalculation.grams} g · \${Number(r.printCalculation.durationHours||0).toFixed(2)} h · estimativa/un.: \${fmt(r.printCalculation.estimatedUnitPrice||0)}</div></div>\`:""}
+       <label class="field"><span>Orçamento final por unidade (R$)</span><input id="crm-quote-\${esc(r.id)}" type="number" min="0.01" step="0.01" value="\${r.quotedPrice!==null&&r.quotedPrice!==undefined?Number(r.quotedPrice):""}" placeholder="Informe o preço unitário"></label>
+       <button type="button" class="btn btn-outline btn-sm" onclick="saveCustomRequestQuote('\${esc(r.id)}')">Salvar orçamento</button>
       ${r.quotedPrice!==null&&r.quotedPrice!==undefined?`<strong>Orçamento: ${fmt(r.quotedPrice)}</strong>`:"<span class='crm-muted'>Sem orçamento definido</span>"}
       <div class="crm-preview">${(r.images||[]).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Referência enviada"></a>`).join("")}</div>
       <label class="field"><span>Atualizar etapa</span><select onchange="updateCustomRequestStatus('${esc(r.id)}',this.value)">${[["recebida","Recebida"],["analise","Em análise"],["orcamento","Orçamento enviado"],["aprovada","Aprovada"],["recusada","Cancelada / recusada"],["concluida","Concluída"]].map(([v,l])=>`<option value="${v}" ${r.status===v?"selected":""}>${l}</option>`).join("")}</select></label>
@@ -3929,6 +3933,7 @@ async function loadCustomRequests(){
     </article>`).join(""):'<div class="empty">Nenhuma encomenda nesta situação.</div>';
   }catch(e){box.innerHTML='<div class="empty">Não foi possível carregar as encomendas. Verifique as regras do Firestore.</div>';console.error(e);}
 }
+window.saveCustomRequestQuote=async function(id){if(!(await userIsAdmin()))return;const price=Number(byId("crm-quote-"+id)?.value);if(!Number.isFinite(price)||price<=0){alert("Informe um orçamento unitário válido.");return;}try{await updateDoc(doc(db,"customRequests",id),{quotedPrice:roundMoney(price),status:"orcamento",updatedAt:serverTimestamp()});await loadCustomRequests();showToast("Orçamento salvo.");}catch(e){alert(firebaseMessage(e));}};
 window.updateCustomRequestStatus=async function(id,status){if(!(await userIsAdmin()))return;const allowed=["recebida","analise","orcamento","aprovada","recusada","concluida"];if(!allowed.includes(status))return;try{await updateDoc(doc(db,"customRequests",id),{status,updatedAt:serverTimestamp()});showToast("Etapa atualizada.");}catch(e){alert(firebaseMessage(e));}};
 window.cancelCustomRequest=async function(id){
   if(!(await userIsAdmin()))return;if(!confirm("Deseja retirar/cancelar esta encomenda? Ela deixará de aparecer como ativa para o cliente."))return;

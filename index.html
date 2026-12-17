@@ -263,6 +263,13 @@ body.dark-theme .btn-fav { background: rgba(26,31,38,0.9); }
 .section-head{display:flex;align-items:end;justify-content:space-between;gap:16px;margin-bottom:32px}
 .section-head h2{font-size:30px;letter-spacing:-.03em;font-weight:800}
 .section-head p{color:var(--muted);font-size:15px;margin-top:4px}
+.pl-catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:-8px 0 20px;flex-wrap:wrap}
+.pl-results-count{font-size:13px;color:var(--muted);font-weight:500}
+.pl-sort-control{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--muted);font-weight:600}
+.pl-sort-control select{min-width:154px;padding:9px 34px 9px 12px;border:1px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text);font:inherit;font-size:12px;cursor:pointer;outline:none;transition:border-color .2s,box-shadow .2s}
+.pl-sort-control select:focus{border-color:var(--green);box-shadow:0 0 0 3px var(--green-soft)}
+body.dark-theme .pl-sort-control select{background:#121212;color:#fff;border-color:#2A303A}
+@media(max-width:560px){.pl-catalog-toolbar{align-items:stretch}.pl-sort-control{justify-content:space-between;width:100%}.pl-sort-control select{flex:1;max-width:230px}}
 .filters-container { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 24px; scrollbar-width: none; }
 .filters-container::-webkit-scrollbar { display: none; }
 .filter-btn { background: var(--bg); border: 1px solid var(--border); color: var(--muted); padding: 8px 16px; border-radius: 999px; font-weight: 600; font-size: 14px; cursor: pointer; transition: 0.2s; white-space: nowrap; }
@@ -972,6 +979,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
         <div class="pl-search-suggestions" id="product-search-suggestions" role="listbox" aria-label="Sugestões de produtos"></div>
       </div>
       <div class="filters-container fade-in" id="category-filters"></div>
+      <div class="pl-catalog-toolbar fade-in">
+        <p class="pl-results-count" id="product-results-count" aria-live="polite">Carregando produtos...</p>
+        <label class="pl-sort-control" for="product-sort">
+          <span>Ordenar por</span>
+          <select id="product-sort" onchange="handleProductSortChange(this.value)" aria-label="Ordenar produtos">
+            <option value="recommended">Recomendados</option>
+            <option value="newest">Mais recentes</option>
+            <option value="price-asc">Menor preço</option>
+            <option value="price-desc">Maior preço</option>
+            <option value="name-asc">Nome: A a Z</option>
+          </select>
+        </label>
+      </div>
       
       <!-- SKELETON LOADING INICIAL -->
       <div id="product-grid" class="product-grid">
@@ -1821,6 +1841,7 @@ let unsubProducts = null;
 let unsubStoreSettings = null;
 let isFirstOrdersLoad = true;
 let currentFilter = "Todos";
+let productSortMode = "recommended";
 let storePaused = false;
 let currentUser = null;
 let currentUserProfile = null;
@@ -2501,11 +2522,33 @@ function bindProductCards(grid) {
   grid.querySelectorAll("[data-choose-id]").forEach(button => button.addEventListener("click", event => { event.stopPropagation(); openModal(button.dataset.chooseId); }));
   grid.querySelectorAll("[data-add-id]").forEach(button => button.addEventListener("click", event => { event.stopPropagation(); addToCart(button.dataset.addId, null, null, null, button); }));
 }
+window.handleProductSortChange = function(value) {
+  const allowed = ["recommended","newest","price-asc","price-desc","name-asc"];
+  productSortMode = allowed.includes(value) ? value : "recommended";
+  renderProducts();
+};
+function sortCatalogProducts(items) {
+  const sorted = [...items];
+  if (productSortMode === "newest") return sorted.sort((a,b) => productCreatedTime(b)-productCreatedTime(a));
+  if (productSortMode === "price-asc") return sorted.sort((a,b) => Number(a.price||0)-Number(b.price||0));
+  if (productSortMode === "price-desc") return sorted.sort((a,b) => Number(b.price||0)-Number(a.price||0));
+  if (productSortMode === "name-asc") return sorted.sort((a,b) => String(a.name||"").localeCompare(String(b.name||""),"pt-BR",{sensitivity:"base"}));
+  return sorted;
+}
 function renderProducts() {
   const grid = byId("product-grid");
   const categoryProducts = currentFilter === "Todos" ? products : products.filter(product => product.category === currentFilter);
   const query = normalizeSearchText(productSearchTerm);
-  const visible = query ? categoryProducts.filter(product => normalizeSearchText([product.name, product.category, product.description].join(" ")).includes(query)) : categoryProducts;
+  const filtered = query ? categoryProducts.filter(product => normalizeSearchText([product.name, product.category, product.description].join(" ")).includes(query)) : categoryProducts;
+  const visible = sortCatalogProducts(filtered);
+  const count = byId("product-results-count");
+  if (count) {
+    const total = visible.length;
+    const label = total === 1 ? "1 produto encontrado" : `${total} produtos encontrados`;
+    count.textContent = query || currentFilter !== "Todos" ? `${label} · de ${products.length} no catálogo` : label;
+  }
+  const sortSelect = byId("product-sort");
+  if (sortSelect && sortSelect.value !== productSortMode) sortSelect.value = productSortMode;
   grid.innerHTML = visible.length ? productCardsHTML(visible) : `<div class="empty">${query ? "Nenhum produto encontrado com essa pesquisa." : "Nenhum produto cadastrado nesta categoria."}</div>`;
   bindProductCards(grid);
   renderDiscoverySections();

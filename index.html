@@ -919,6 +919,68 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
  .how-step:hover{transform:none}
 }
 
+
+/* PrintTech 3D — microinterações e ajustes mobile */
+.btn,.icon-btn,.pl-ai-launch,.pl-ai-send,.pl-ai-choice,.pl-ai-tool,
+.pl-promo-alert button,.qty button,.remove-btn,.pl-ai-order-shortcut,
+.pl-ai-invite-go,.pl-ai-invite-dismiss{
+  -webkit-tap-highlight-color:transparent;
+  transform-origin:center;
+}
+.btn,.icon-btn,.pl-ai-launch,.pl-ai-send,.pl-ai-choice,.pl-ai-tool,
+.pl-promo-alert button,.qty button,.remove-btn,.pl-ai-order-shortcut{
+  transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease,
+    background-color .2s ease,border-color .2s ease,color .2s ease,opacity .2s ease;
+}
+.btn:active,.icon-btn:active,.pl-ai-send:active,.pl-ai-choice:active,
+.pl-ai-tool:active,.pl-promo-alert button:active,.qty button:active,
+.pl-ai-order-shortcut:active,.pl-ai-invite-go:active{
+  transform:scale(.96);
+}
+.btn:focus-visible,.icon-btn:focus-visible,.pl-ai-launch:focus-visible,
+.pl-ai-send:focus-visible,.pl-ai-tool:focus-visible,.pl-promo-alert button:focus-visible{
+  outline:3px solid color-mix(in srgb,var(--green) 58%,transparent);
+  outline-offset:3px;
+}
+.cart-btn-header{position:relative;isolation:isolate}
+.cart-btn-header.cart-bump{animation:plCartBump .42s cubic-bezier(.2,.8,.2,1)}
+@keyframes plCartBump{
+  0%,100%{transform:scale(1)}
+  35%{transform:scale(1.1)}
+  62%{transform:scale(.97)}
+}
+.cart-drawer.open{will-change:transform}
+.cart-item{animation:plCartItemIn .24s ease both}
+@keyframes plCartItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.pl-ai-launch{box-shadow:0 8px 24px rgba(0,0,0,.2),0 0 0 4px rgba(22,131,75,.12)}
+.pl-ai-launch:active{transform:scale(.96)}
+.pl-ai-panel{overscroll-behavior:contain}
+.pl-ai-log,.cart-body{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media(max-width:700px){
+  .btn,.pl-ai-send,.pl-ai-tool,.pl-promo-alert button,.pl-ai-choice{min-height:44px}
+  .pl-ai-launch{right:14px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:calc(100vw - 28px)}
+  .pl-ai-invite{right:14px;bottom:calc(148px + env(safe-area-inset-bottom));max-width:calc(100vw - 28px)}
+  .wa-float{right:16px;bottom:calc(14px + env(safe-area-inset-bottom));width:54px;height:54px}
+  .wa-float svg{width:28px;height:28px}
+  .pl-ai-panel{z-index:10030}
+  .cart-drawer{z-index:10025;padding-bottom:env(safe-area-inset-bottom)}
+  .cart-footer{padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+  .cart-header,.cart-body,.cart-footer{padding-left:16px;padding-right:16px}
+  .pl-promo-alert{gap:10px}
+  .pl-promo-alert button{white-space:normal}
+}
+/* Enquanto o cliente usa o carrinho (inclusive o campo de cupom),
+   os botões flutuantes não podem cobrir os controles do checkout. */
+body:has(.cart-drawer.open) .pl-ai-launch,
+body:has(.cart-drawer.open) .pl-ai-invite,
+body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events:none;transform:translateY(8px)}
+@media(prefers-reduced-motion:reduce){
+  .cart-btn-header.cart-bump,.cart-item{animation:none!important}
+  .btn:active,.icon-btn:active,.pl-ai-send:active,.pl-ai-choice:active,
+  .pl-ai-tool:active,.pl-promo-alert button:active,.qty button:active,
+  .pl-ai-order-shortcut:active{transform:none}
+}
+
 </style>
 </head>
 <body>

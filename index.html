@@ -758,6 +758,74 @@ body[data-layout-mode="desktop"] .tabs .tab{white-space:nowrap}
 @media(max-width:520px){.pl-ai-order-grid{grid-template-columns:1fr}.pl-ai-order-layer{inset:58px 0 0;padding:13px}.pl-ai-order-shortcut{font-size:11px;padding:7px 8px}.pl-ai-tool{min-width:36px;padding:0 8px}}
 
 .printcalc-section{padding:52px 0;background:var(--bg-soft)}.printcalc-card{max-width:900px;margin:auto;background:var(--bg);border:1px solid var(--border);border-radius:18px;padding:24px;box-shadow:var(--shadow-md)}.printcalc-grid,.printcalc-admin-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.printcalc-result{margin-top:16px;padding:16px;border:1px solid var(--green);border-radius:14px;background:var(--green-soft)}.printcalc-result strong{font-size:24px;color:var(--green-dark)}.printcalc-note{font-size:12px;color:var(--muted);margin-top:8px}@media(max-width:640px){.printcalc-grid,.printcalc-admin-grid{grid-template-columns:1fr}.printcalc-section{padding:36px 0}}
+
+/* =========================================
+   PRINTTECH 3D — REFINAMENTO VISUAL PREMIUM
+   Camada de acabamento: preserva a lógica
+   e os componentes funcionais da loja.
+   ========================================= */
+:root{
+  --green:#079B49;
+  --green-dark:#067C3B;
+  --green-soft:#EAF7EF;
+  --radius:18px;
+  --shadow-sm:0 2px 8px rgba(16,24,40,.045);
+  --shadow-md:0 12px 30px rgba(16,24,40,.075);
+  --shadow-lg:0 28px 70px rgba(16,24,40,.16);
+}
+body.dark-theme{
+  --green:#35C878;
+  --green-dark:#24A961;
+  --green-soft:#193B2A;
+}
+html{scroll-padding-top:88px}
+body{transition:background-color .25s ease,color .25s ease;letter-spacing:-.01em}
+button,input,select,textarea{font:inherit}
+button,a,[role="button"]{-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--green) 55%,transparent);outline-offset:3px}
+.site-header{
+  position:sticky;top:0;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  box-shadow:0 1px 0 rgba(16,24,40,.025);
+  transition:background-color .25s ease,border-color .25s ease,box-shadow .25s ease;
+}
+.header-inner{min-height:68px}
+.brand{letter-spacing:-.035em}
+.brand-mark{box-shadow:0 5px 14px rgba(7,155,73,.2)}
+.nav-link{transition:background-color .2s ease,color .2s ease,transform .2s ease}
+.nav-link:active{transform:scale(.97)}
+.btn{
+  min-height:42px;border-radius:13px;
+  transition:transform .2s ease,box-shadow .2s ease,background-color .2s ease,border-color .2s ease,color .2s ease;
+}
+.btn-primary{box-shadow:0 5px 14px rgba(7,155,73,.16)}
+.btn-primary:hover{box-shadow:0 9px 22px rgba(7,155,73,.23);transform:translateY(-2px)}
+.btn-outline:hover,.btn-ghost:hover{transform:translateY(-1px)}
+.btn:active,.icon-btn:active{transform:translateY(1px) scale(.98)}
+.icon-btn{transition:transform .18s ease,background-color .18s ease,border-color .18s ease,color .18s ease}
+.card,.auth-card,.product-card,.testimonial-card,.makerworld-card,.faq-item,.printcalc-card{
+  border-radius:var(--radius);
+  transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease,background-color .25s ease;
+}
+.product-card:hover,.makerworld-card:hover{transform:translateY(-4px);box-shadow:var(--shadow-md)}
+.card:hover,.testimonial-card:hover{box-shadow:var(--shadow-sm)}
+.product-card img,.makerworld-card img{transition:transform .35s ease}
+.product-card:hover img,.makerworld-card:hover img{transform:scale(1.025)}
+input,select,textarea{border-radius:12px;transition:border-color .2s ease,box-shadow .2s ease,background-color .25s ease}
+input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0 0 4px var(--green-soft);outline:none}
+.modal-content,.cart-drawer,.user-dropdown{border-radius:20px;box-shadow:var(--shadow-lg)}
+.pl-search-box,.pl-search-suggestions{border-radius:16px}
+.skeleton-card{border-radius:var(--radius)}
+@media(max-width:700px){
+  .container{padding-left:17px;padding-right:17px}
+  .header-inner{padding:11px 17px;gap:10px}
+  .btn{min-height:44px}
+  .product-card:hover,.makerworld-card:hover{transform:none;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
 </style>
 </head>
 <body>

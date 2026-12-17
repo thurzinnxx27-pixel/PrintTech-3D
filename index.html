@@ -1256,6 +1256,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--green);box-shadow:0 0
         <small class="muted" style="display:block;margin-top:8px;font-size:11px">Cada item do kit tem sua própria cor. Se houver mais de uma unidade do mesmo item, todas usarão a cor escolhida.</small>
       </div>
       <div class="price-tag" id="modal-price"></div>
+      <div id="modal-stock-status" class="stock-pill" role="status" aria-live="polite" style="margin:8px 0 12px"></div>
       <div id="modal-product-reviews"></div>
       <div id="modal-related-products"></div>
       
@@ -2714,6 +2715,11 @@ window.openModal = function (id) {
   }
   byId("modal-price").textContent = fmt(activeModalPrice);
   const stockState = productStockState(product);
+  const modalStock = byId("modal-stock-status");
+  if (modalStock) {
+    modalStock.className = `stock-pill ${stockState.cls}`;
+    modalStock.textContent = stockState.label;
+  }
   const addButton = byId("modal-add-btn");
   addButton.disabled = stockState.soldOut;
   addButton.textContent = stockState.soldOut ? "Produto esgotado" : "Adicionar ao Carrinho";

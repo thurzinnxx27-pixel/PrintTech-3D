@@ -1016,7 +1016,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 #pt-email-verify .ptv-resend button:disabled{color:#7c8b80;cursor:default}
 #pt-email-verify .ptv-status{min-height:22px;margin:13px 0 0;text-align:center;color:#ff9b9b;font-size:12px;line-height:1.5}
 #pt-email-verify .ptv-status.success{color:#82e9a6}
-#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
+#pt-email-verify .ptv-remember{display:flex;align-items:flex-start;gap:10px;margin:0 0 17px;padding:12px 13px;border:1px solid rgba(121,239,163,.2);border-radius:12px;background:rgba(85,223,136,.055);color:#dce9df;text-align:left;cursor:pointer}#pt-email-verify .ptv-remember input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#55df88;cursor:pointer}#pt-email-verify .ptv-remember span{display:flex;flex-direction:column;gap:4px}#pt-email-verify .ptv-remember strong{font-size:12px;font-weight:750}#pt-email-verify .ptv-remember small{font-size:10px;line-height:1.45;color:#91a397}#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
 #pt-email-verify .ptv-back{display:block;margin:17px auto 0;border:0;background:none;color:#a2b0a6;font:650 12px Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s}
 #pt-email-verify .ptv-back:hover{color:#fff}
 @media(max-width:480px){#pt-email-verify{padding:14px;background:rgba(5,12,8,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}#pt-email-verify .ptv-brand{margin-bottom:14px}#pt-email-verify .ptv-card{border-radius:22px;padding:25px 18px}#pt-email-verify .ptv-code{gap:6px;margin:24px 0 15px}#pt-email-verify .ptv-code input{height:51px;border-radius:10px;font-size:22px}}
@@ -1839,6 +1839,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <input aria-label="Dígito 5" inputmode="numeric" maxlength="1">
         <input aria-label="Dígito 6" inputmode="numeric" maxlength="1">
       </div>
+      <label class="ptv-remember"><input type="checkbox" id="ptv-remember-device"><span><strong>Lembrar deste dispositivo por 30 dias</strong><small>Não será necessário confirmar seu e-mail novamente neste dispositivo.</small></span></label>
       <button class="ptv-primary" id="ptv-confirm" type="button" onclick="submitEmailVerification()">Confirmar e continuar</button>
       <p class="ptv-resend"><span id="ptv-resend-label">Não recebeu?</span> <button id="ptv-resend" type="button" onclick="resendEmailVerification()" disabled>Reenviar em 60s</button></p>
       <p class="ptv-status" id="ptv-status" role="status" aria-live="polite"></p>
@@ -2286,6 +2287,7 @@ window.submitEmailVerification = async function () {
 
   try {
     const { token, authTime } = await getVerificationSession(emailVerificationUser);
+    const rememberDevice = byId("ptv-remember-device")?.checked === true;
     const response = await fetch(PRINTTECH_WORKER_URL + "verification/verify", {
       method: "POST",
       headers: {
@@ -2294,7 +2296,8 @@ window.submitEmailVerification = async function () {
       },
       body: JSON.stringify({
         email: emailVerificationUser.email,
-        code
+        code,
+        rememberDevice
       })
     });
 
@@ -2303,8 +2306,12 @@ window.submitEmailVerification = async function () {
       throw new Error(result.error || "Código incorreto ou expirado.");
     }
 
-    const key = `pt3d_verified_${emailVerificationUser.uid}_${authTime}`;
-    try { localStorage.setItem(key, "1"); } catch (_) {}
+    const deviceKey = `pt3d_trusted_device_${emailVerificationUser.uid}`;
+    if (rememberDevice && typeof result.deviceToken === "string" && result.deviceToken.length >= 40) {
+      try { localStorage.setItem(deviceKey, result.deviceToken); } catch (_) {}
+    } else if (!rememberDevice) {
+      try { localStorage.removeItem(deviceKey); } catch (_) {}
+    }
     emailVerificationReady = true;
     setEmailVerificationStatus("E-mail confirmado! Preparando sua conta...", true);
     hideEmailVerification();
@@ -2394,30 +2401,43 @@ async function beginEmailVerification(user) {
   const requestId = ++emailVerificationRequestId;
   emailVerificationReady = false;
   currentUser = user;
-  showEmailVerification(user);
+  emailVerificationUser = user;
 
   try {
-    const { authTime } = await getVerificationSession(user);
-    const key = `pt3d_verified_${user.uid}_${authTime}`;
-    emailVerificationSessionKey = key;
+    const { token } = await getVerificationSession(user);
+    const deviceKey = `pt3d_trusted_device_${user.uid}`;
+    let deviceToken = "";
+    try { deviceToken = localStorage.getItem(deviceKey) || ""; } catch (_) {}
 
-    let alreadyVerified = false;
-    try { alreadyVerified = localStorage.getItem(key) === "1"; } catch (_) {}
-
-    if (alreadyVerified) {
+    if (deviceToken) {
+      const deviceResponse = await fetch(PRINTTECH_WORKER_URL + "verification/device", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer " + token,
+          "X-Trusted-Device": deviceToken
+        },
+        body: JSON.stringify({ email: user.email })
+      });
+      const deviceResult = await deviceResponse.json().catch(() => ({}));
       if (requestId !== emailVerificationRequestId) return;
-      emailVerificationReady = true;
-      hideEmailVerification();
-      await activateAuthenticatedUser(user);
-      return;
+      if (deviceResponse.ok && deviceResult.ok === true && deviceResult.trusted === true) {
+        emailVerificationReady = true;
+        hideEmailVerification();
+        await activateAuthenticatedUser(user);
+        return;
+      }
+      try { localStorage.removeItem(deviceKey); } catch (_) {}
     }
 
     if (requestId !== emailVerificationRequestId) return;
+    showEmailVerification(user);
     await sendEmailVerificationCode();
   } catch (error) {
     if (requestId === emailVerificationRequestId) {
+      showEmailVerification(user);
       setVerificationCountdown(0);
-      setEmailVerificationStatus(error.message || "Não foi possível enviar o código. Tente novamente.");
+      setEmailVerificationStatus(error.message || "Não foi possível verificar este dispositivo. Tente novamente.");
     }
   }
 }

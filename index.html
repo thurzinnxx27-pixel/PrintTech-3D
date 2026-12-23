@@ -1007,7 +1007,20 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 #pt-email-verify .ptv-code{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:28px 0 17px}
 #pt-email-verify .ptv-code input{width:100%;min-width:0;height:57px;border:1px solid rgba(153,180,160,.28);border-radius:13px;background:rgba(5,14,9,.68);color:#fff;text-align:center;font-size:24px;font-weight:850;outline:none;caret-color:#52e58a;transition:border-color .22s,box-shadow .22s,transform .22s,background .22s}
 #pt-email-verify .ptv-code input:focus{border-color:#35d878;background:rgba(17,48,28,.92);box-shadow:0 0 0 3px rgba(53,216,120,.13),0 0 20px rgba(53,216,120,.1);transform:translateY(-3px)}
+
 #pt-email-verify .ptv-code input.filled{border-color:rgba(53,216,120,.65);background:rgba(16,48,28,.82)}
+@keyframes ptvDigitFlip{0%{opacity:.25;transform:perspective(160px) rotateX(-75deg) translateY(5px) scale(.88)}65%{opacity:1;transform:perspective(160px) rotateX(12deg) translateY(-2px) scale(1.04)}100%{opacity:1;transform:perspective(160px) rotateX(0) translateY(0) scale(1)}}
+@keyframes ptvErrorShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+@keyframes ptvSpinner{to{transform:rotate(360deg)}}
+#pt-email-verify .ptv-code input.filled{animation:ptvDigitFlip .34s cubic-bezier(.2,.8,.2,1) both}
+#pt-email-verify .ptv-card.has-error{animation:ptvErrorShake .34s ease}
+#pt-email-verify .ptv-card.is-verifying .ptv-lock svg{opacity:0}
+#pt-email-verify .ptv-card.is-verifying .ptv-lock:after{content:"";width:27px;height:27px;border:2px solid rgba(98,237,153,.2);border-top-color:#62ed99;border-right-color:#62ed99;border-radius:50%;animation:ptvSpinner .75s linear infinite}
+#pt-email-verify .ptv-card.is-success .ptv-lock{background:linear-gradient(145deg,rgba(32,220,112,.32),rgba(20,170,75,.12));border-color:rgba(66,226,127,.7);box-shadow:0 0 34px rgba(38,220,111,.25)}
+#pt-email-verify .ptv-card.is-success .ptv-lock svg{opacity:0}
+#pt-email-verify .ptv-card.is-success .ptv-lock:after{content:"✓";font-size:34px;font-weight:900;color:#8bffb0;text-shadow:0 0 18px rgba(75,255,139,.55);animation:ptVerifyFade .3s ease both}
+#pt-email-verify .ptv-primary.is-loading:before{content:"";display:inline-block;width:13px;height:13px;margin-right:10px;vertical-align:-2px;border:2px solid rgba(6,32,14,.25);border-top-color:#06200e;border-radius:50%;animation:ptvSpinner .7s linear infinite}
+
 #pt-email-verify .ptv-primary{width:100%;height:52px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:linear-gradient(105deg,#39dc7c,#13a94e);color:#06200e;font:850 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 9px 27px rgba(0,190,75,.22),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .22s,filter .22s,box-shadow .22s}
 #pt-email-verify .ptv-primary:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 13px 32px rgba(0,190,75,.3),inset 0 1px 0 rgba(255,255,255,.3)}
 #pt-email-verify .ptv-primary:active{transform:translateY(0) scale(.99)}
@@ -2398,6 +2411,8 @@ function showEmailVerification(user) {
   byId("ptv-email").textContent = maskVerificationEmail(user.email);
   const rememberCheckbox = byId("ptv-remember-device");
   if (rememberCheckbox) rememberCheckbox.checked = false;
+  const verificationCard = document.querySelector("#pt-email-verify .ptv-card");
+  verificationCard?.classList.remove("is-verifying", "is-success", "has-error");
   byId("pt-email-verify").classList.add("open");
   document.body.style.overflow = "hidden";
   getEmailVerificationFields().forEach(input => {
@@ -2464,8 +2479,12 @@ window.submitEmailVerification = async function () {
   }
 
   button.disabled = true;
+  button.classList.add("is-loading");
   button.textContent = "Verificando...";
-  setEmailVerificationStatus("");
+  const verificationCard = document.querySelector("#pt-email-verify .ptv-card");
+  verificationCard?.classList.remove("has-error", "is-success");
+  verificationCard?.classList.add("is-verifying");
+  setEmailVerificationStatus("Conferindo seu código com segurança...");
 
   try {
     const { token, authTime } = await getVerificationSession(emailVerificationUser);
@@ -2495,16 +2514,23 @@ window.submitEmailVerification = async function () {
       try { localStorage.removeItem(deviceKey); } catch (_) {}
     }
     emailVerificationReady = true;
+    verificationCard?.classList.remove("is-verifying");
+    verificationCard?.classList.add("is-success");
     setEmailVerificationStatus("E-mail confirmado! Preparando sua conta...", true);
+    await new Promise(resolve => setTimeout(resolve, 700));
     hideEmailVerification();
     await activateAuthenticatedUser(emailVerificationUser);
     showToast(result.welcomeEmailSent
       ? "E-mail confirmado! Enviamos uma mensagem de boas-vindas. 💚"
       : "E-mail confirmado com sucesso! 💚");
   } catch (error) {
+    verificationCard?.classList.remove("is-verifying", "is-success");
+    verificationCard?.classList.add("has-error");
     setEmailVerificationStatus(error.message || "Não foi possível confirmar o código.");
+    setTimeout(() => verificationCard?.classList.remove("has-error"), 450);
   } finally {
     button.disabled = false;
+    button.classList.remove("is-loading");
     button.textContent = "Confirmar e continuar";
   }
 };
@@ -2522,7 +2548,9 @@ function setupVerificationInputs() {
       input.value = input.value.replace(/\D/g, "").slice(-1);
       input.classList.toggle("filled", Boolean(input.value));
       if (input.value && index < fields.length - 1) fields[index + 1].focus();
-      if (getEmailVerificationCode().length === 6) byId("ptv-confirm").focus();
+      if (getEmailVerificationCode().length === 6) {
+        window.submitEmailVerification();
+      }
     });
     input.addEventListener("keydown", event => {
       if (event.key === "Backspace" && !input.value && index > 0) {

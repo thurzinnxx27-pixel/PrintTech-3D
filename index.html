@@ -983,36 +983,44 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 
 
 /* PrintTech 3D — verificação de e-mail */
-#pt-email-verify{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 18% 12%,rgba(0,174,66,.18),transparent 38%),radial-gradient(ellipse at 88% 90%,rgba(30,90,58,.2),transparent 40%),#080b0a;color:#f7faf8;font-family:Inter,system-ui,sans-serif;overflow-y:auto}
-#pt-email-verify.open{display:flex;animation:ptVerifyFade .35s ease}
+#pt-email-verify{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,12,8,.48);backdrop-filter:blur(9px) saturate(125%);-webkit-backdrop-filter:blur(9px) saturate(125%);color:#f7faf8;font-family:Inter,system-ui,sans-serif;overflow-y:auto}
+#pt-email-verify.open{display:flex;animation:ptVerifyFade .32s ease both}
 @keyframes ptVerifyFade{from{opacity:0}to{opacity:1}}
-#pt-email-verify .ptv-shell{width:min(100%,520px);position:relative}
-#pt-email-verify .ptv-brand{display:flex;align-items:center;justify-content:center;gap:11px;margin:0 auto 28px;color:#f6fff9;font-size:15px;font-weight:800;letter-spacing:.02em}
-#pt-email-verify .ptv-mark{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#12c85b,#087d37);box-shadow:0 8px 28px rgba(0,190,75,.25);color:#06170c;font-size:19px}
-#pt-email-verify .ptv-card{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.11);border-radius:25px;padding:clamp(25px,6vw,42px);background:linear-gradient(145deg,rgba(25,31,28,.98),rgba(13,18,16,.98));box-shadow:0 30px 100px rgba(0,0,0,.48)}
-#pt-email-verify .ptv-card:before{content:"";position:absolute;top:0;left:12%;right:12%;height:1px;background:linear-gradient(90deg,transparent,rgba(63,225,125,.8),transparent)}
-#pt-email-verify .ptv-eyebrow{display:flex;align-items:center;justify-content:center;gap:8px;color:#8fe6ad;font-size:11px;font-weight:800;letter-spacing:.17em;text-transform:uppercase;margin-bottom:22px}
-#pt-email-verify .ptv-lock{width:64px;height:64px;border:1px solid rgba(44,214,111,.28);border-radius:20px;display:grid;place-items:center;margin:0 auto 22px;background:linear-gradient(145deg,rgba(20,170,75,.18),rgba(20,170,75,.04));color:#52e58a}
-#pt-email-verify h2{margin:0;text-align:center;color:#fff;font-size:clamp(25px,5vw,32px);line-height:1.14;letter-spacing:-.045em;font-weight:800}
-#pt-email-verify .ptv-copy{max-width:365px;margin:13px auto 0;text-align:center;color:#aab5ae;font-size:14px;line-height:1.7}
-#pt-email-verify .ptv-email{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#eafff0;font-weight:700}
-#pt-email-verify .ptv-code{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:30px 0 18px}
-#pt-email-verify .ptv-code input{width:100%;min-width:0;height:58px;border:1px solid #39463e;border-radius:13px;background:#0c110e;color:#fff;text-align:center;font-size:25px;font-weight:800;outline:none;caret-color:#52e58a;transition:border-color .2s,box-shadow .2s,transform .2s}
-#pt-email-verify .ptv-code input:focus{border-color:#35d878;box-shadow:0 0 0 3px rgba(53,216,120,.14);transform:translateY(-2px)}
-#pt-email-verify .ptv-code input.filled{border-color:#278d4c;background:#102318}
-#pt-email-verify .ptv-primary{width:100%;height:52px;border:0;border-radius:13px;background:linear-gradient(105deg,#20c966,#0b9e49);color:#06180d;font:800 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 9px 25px rgba(0,190,75,.2);transition:transform .2s,filter .2s}
-#pt-email-verify .ptv-primary:hover{filter:brightness(1.08);transform:translateY(-1px)}
+@keyframes ptVerifyFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes ptVerifyGlow{0%,100%{opacity:.45;transform:scale(.96)}50%{opacity:.85;transform:scale(1.06)}}
+@keyframes ptVerifyCardIn{from{opacity:0;transform:translateY(22px) scale(.975)}to{opacity:1;transform:translateY(0) scale(1)}}
+#pt-email-verify .ptv-shell{width:min(100%,490px);position:relative;animation:ptVerifyCardIn .48s cubic-bezier(.2,.8,.2,1) both}
+#pt-email-verify .ptv-shell:before{content:"";position:absolute;inset:12% -9%;z-index:-1;border-radius:50%;background:radial-gradient(ellipse,rgba(31,201,99,.22),transparent 68%);filter:blur(24px);animation:ptVerifyGlow 5s ease-in-out infinite}
+#pt-email-verify .ptv-brand{display:flex;align-items:center;justify-content:center;gap:11px;margin:0 auto 18px;color:#f6fff9;font-size:14px;font-weight:850;letter-spacing:.055em;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+#pt-email-verify .ptv-mark{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(145deg,#27d878,#087d37);box-shadow:0 7px 24px rgba(0,190,75,.3),inset 0 1px 0 rgba(255,255,255,.35);color:#06170c;font-size:19px}
+#pt-email-verify .ptv-card{position:relative;overflow:hidden;border:1px solid rgba(126,220,157,.22);border-radius:26px;padding:clamp(25px,6vw,39px);background:linear-gradient(145deg,rgba(24,39,30,.97),rgba(13,23,17,.97));box-shadow:0 28px 90px rgba(0,0,0,.42),0 8px 30px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.07);animation:ptVerifyFloat 6s ease-in-out 1s infinite}
+#pt-email-verify .ptv-card:before{content:"";position:absolute;top:0;left:10%;right:10%;height:1px;background:linear-gradient(90deg,transparent,rgba(76,236,137,.9),transparent)}
+#pt-email-verify .ptv-card:after{content:"";position:absolute;top:-95px;right:-80px;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(28,190,91,.13),transparent 70%);pointer-events:none}
+#pt-email-verify .ptv-eyebrow{display:flex;align-items:center;justify-content:center;gap:8px;color:#91edb0;font-size:10px;font-weight:850;letter-spacing:.16em;text-transform:uppercase;margin-bottom:21px}
+#pt-email-verify .ptv-eyebrow span{font-size:9px;color:#45e486;text-shadow:0 0 12px rgba(69,228,134,.9)}
+#pt-email-verify .ptv-lock{width:62px;height:62px;border:1px solid rgba(66,226,127,.3);border-radius:19px;display:grid;place-items:center;margin:0 auto 20px;background:linear-gradient(145deg,rgba(32,194,94,.2),rgba(20,170,75,.05));color:#62ed99;box-shadow:0 8px 28px rgba(12,164,70,.12),inset 0 1px 0 rgba(255,255,255,.08);animation:ptVerifyFloat 4.5s ease-in-out infinite}
+#pt-email-verify h2{margin:0;text-align:center;color:#fff;font-size:clamp(25px,5vw,31px);line-height:1.14;letter-spacing:-.045em;font-weight:850}
+#pt-email-verify .ptv-copy{max-width:365px;margin:13px auto 0;text-align:center;color:#b3c1b7;font-size:14px;line-height:1.7}
+#pt-email-verify .ptv-email{display:inline-block;max-width:100%;overflow-wrap:anywhere;color:#eafff0;font-weight:750}
+#pt-email-verify .ptv-code{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin:28px 0 17px}
+#pt-email-verify .ptv-code input{width:100%;min-width:0;height:57px;border:1px solid rgba(153,180,160,.28);border-radius:13px;background:rgba(5,14,9,.68);color:#fff;text-align:center;font-size:24px;font-weight:850;outline:none;caret-color:#52e58a;transition:border-color .22s,box-shadow .22s,transform .22s,background .22s}
+#pt-email-verify .ptv-code input:focus{border-color:#35d878;background:rgba(17,48,28,.92);box-shadow:0 0 0 3px rgba(53,216,120,.13),0 0 20px rgba(53,216,120,.1);transform:translateY(-3px)}
+#pt-email-verify .ptv-code input.filled{border-color:rgba(53,216,120,.65);background:rgba(16,48,28,.82)}
+#pt-email-verify .ptv-primary{width:100%;height:52px;border:1px solid rgba(255,255,255,.18);border-radius:13px;background:linear-gradient(105deg,#39dc7c,#13a94e);color:#06200e;font:850 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 9px 27px rgba(0,190,75,.22),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .22s,filter .22s,box-shadow .22s}
+#pt-email-verify .ptv-primary:hover{filter:brightness(1.08);transform:translateY(-2px);box-shadow:0 13px 32px rgba(0,190,75,.3),inset 0 1px 0 rgba(255,255,255,.3)}
+#pt-email-verify .ptv-primary:active{transform:translateY(0) scale(.99)}
 #pt-email-verify .ptv-primary:disabled{opacity:.55;cursor:wait;transform:none}
-#pt-email-verify .ptv-resend{margin:19px 0 0;text-align:center;color:#9aa69e;font-size:13px}
-#pt-email-verify .ptv-resend button{border:0;background:none;color:#70e99a;font:700 13px Inter,system-ui,sans-serif;cursor:pointer;padding:4px}
-#pt-email-verify .ptv-resend button:disabled{color:#77837b;cursor:default}
+#pt-email-verify .ptv-resend{margin:18px 0 0;text-align:center;color:#aab8ae;font-size:13px}
+#pt-email-verify .ptv-resend button{border:0;background:none;color:#79efa3;font:750 13px Inter,system-ui,sans-serif;cursor:pointer;padding:4px;transition:color .2s}
+#pt-email-verify .ptv-resend button:hover:not(:disabled){color:#c1ffd4}
+#pt-email-verify .ptv-resend button:disabled{color:#7c8b80;cursor:default}
 #pt-email-verify .ptv-status{min-height:22px;margin:13px 0 0;text-align:center;color:#ff9b9b;font-size:12px;line-height:1.5}
 #pt-email-verify .ptv-status.success{color:#82e9a6}
-#pt-email-verify .ptv-foot{margin:23px 0 0;text-align:center;color:#68756d;font-size:11px;line-height:1.6}
-#pt-email-verify .ptv-back{display:block;margin:18px auto 0;border:0;background:none;color:#9ba89f;font:600 12px Inter,system-ui,sans-serif;cursor:pointer}
+#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
+#pt-email-verify .ptv-back{display:block;margin:17px auto 0;border:0;background:none;color:#a2b0a6;font:650 12px Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s}
 #pt-email-verify .ptv-back:hover{color:#fff}
-@media(max-width:480px){#pt-email-verify{padding:15px}#pt-email-verify .ptv-brand{margin-bottom:18px}#pt-email-verify .ptv-card{border-radius:21px;padding:27px 20px}#pt-email-verify .ptv-code{gap:6px;margin:25px 0 16px}#pt-email-verify .ptv-code input{height:52px;border-radius:10px;font-size:22px}}
-@media(prefers-reduced-motion:reduce){#pt-email-verify *{animation:none!important;transition:none!important}}
+@media(max-width:480px){#pt-email-verify{padding:14px;background:rgba(5,12,8,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}#pt-email-verify .ptv-brand{margin-bottom:14px}#pt-email-verify .ptv-card{border-radius:22px;padding:25px 18px}#pt-email-verify .ptv-code{gap:6px;margin:24px 0 15px}#pt-email-verify .ptv-code input{height:51px;border-radius:10px;font-size:22px}}
+@media(prefers-reduced-motion:reduce){#pt-email-verify *,#pt-email-verify.open{animation:none!important;transition:none!important}}
 
 </style>
 </head>

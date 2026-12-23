@@ -5537,6 +5537,7 @@ window.loadAdminAccounts = async function(reset = false) {
   }
 
   adminAccountsLoading = true;
+  let failed = false;
   if (refresh) { refresh.disabled = true; refresh.textContent = "Atualizando…"; }
 
   try {
@@ -5547,15 +5548,15 @@ window.loadAdminAccounts = async function(reset = false) {
     adminAccounts.push(...(Array.isArray(result.accounts) ? result.accounts : []));
     adminAccountsNextPageToken = result.nextPageToken || "";
     adminAccountsLoaded = true;
-    renderAdminAccounts();
   } catch (error) {
+    failed = true;
     box.innerHTML = `<div class="empty">${esc(error.message || "Não foi possível carregar as contas.")}</div>`;
     const info = byId("admin-accounts-info");
     if (info) info.textContent = "Confira se o Worker 4.3 está publicado e se a conta de serviço tem permissão para consultar usuários.";
   } finally {
     adminAccountsLoading = false;
     if (refresh) { refresh.disabled = false; refresh.textContent = "↻ Atualizar lista"; }
-    renderAdminAccounts();
+    if (!failed) renderAdminAccounts();
   }
 };
 
@@ -5571,6 +5572,9 @@ window.searchAdminAccounts = async function(event) {
   if (button) { button.disabled = true; button.textContent = "Pesquisando…"; }
 
   try {
+    // Carrega a primeira página quando a pesquisa é acionada imediatamente ao abrir a aba.
+    if (!adminAccountsLoaded) await window.loadAdminAccounts(true);
+
     // Garante que a busca considere todas as páginas, não só os primeiros clientes carregados.
     while (adminAccountsNextPageToken && !adminAccountsLoading) {
       const result = await requestAdminAccounts("admin/accounts/list", {

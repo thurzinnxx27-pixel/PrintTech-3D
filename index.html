@@ -1813,6 +1813,33 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   <div class="pl-ai-invite-actions"><button class="pl-ai-invite-go" id="pl-ai-invite-go" type="button">Conversar com a IA</button><button class="pl-ai-invite-dismiss" id="pl-ai-invite-dismiss" type="button">Agora não</button></div>
 </div>
 
+<div id="pt-email-verify" role="dialog" aria-modal="true" aria-labelledby="ptv-title">
+  <div class="ptv-shell">
+    <div class="ptv-brand"><span class="ptv-mark">P</span><span>PRINTTECH <span style="color:#55df88">3D</span></span></div>
+    <div class="ptv-card">
+      <div class="ptv-eyebrow"><span>●</span> Proteção da sua conta</div>
+      <div class="ptv-lock" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>
+      </div>
+      <h2 id="ptv-title">Confirme seu e-mail</h2>
+      <p class="ptv-copy">Enviamos um código de segurança para<br><span class="ptv-email" id="ptv-email">seu e-mail</span><br>Digite os seis números para continuar.</p>
+      <div class="ptv-code" id="ptv-code-fields">
+        <input aria-label="Dígito 1" inputmode="numeric" autocomplete="one-time-code" maxlength="1">
+        <input aria-label="Dígito 2" inputmode="numeric" maxlength="1">
+        <input aria-label="Dígito 3" inputmode="numeric" maxlength="1">
+        <input aria-label="Dígito 4" inputmode="numeric" maxlength="1">
+        <input aria-label="Dígito 5" inputmode="numeric" maxlength="1">
+        <input aria-label="Dígito 6" inputmode="numeric" maxlength="1">
+      </div>
+      <button class="ptv-primary" id="ptv-confirm" type="button" onclick="submitEmailVerification()">Confirmar e continuar</button>
+      <p class="ptv-resend"><span id="ptv-resend-label">Não recebeu?</span> <button id="ptv-resend" type="button" onclick="resendEmailVerification()" disabled>Reenviar em 60s</button></p>
+      <p class="ptv-status" id="ptv-status" role="status" aria-live="polite"></p>
+      <p class="ptv-foot">O código expira em 5 minutos. Nunca compartilhe este código com ninguém.</p>
+      <button class="ptv-back" type="button" onclick="cancelEmailVerification()">← Sair desta conta</button>
+    </div>
+  </div>
+</div>
+
 <script type="module">
 // Evita que o navegador restaure uma posição de rolagem incorreta ao atualizar a página.
 const navigationEntry = performance.getEntriesByType("navigation")[0];
@@ -5209,32 +5236,7 @@ function init() {
 init();
 </script>
 
-<div id="pt-email-verify" role="dialog" aria-modal="true" aria-labelledby="ptv-title">
-  <div class="ptv-shell">
-    <div class="ptv-brand"><span class="ptv-mark">P</span><span>PRINTTECH <span style="color:#55df88">3D</span></span></div>
-    <div class="ptv-card">
-      <div class="ptv-eyebrow"><span>●</span> Proteção da sua conta</div>
-      <div class="ptv-lock" aria-hidden="true">
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><path d="M12 14v3"/></svg>
-      </div>
-      <h2 id="ptv-title">Confirme seu e-mail</h2>
-      <p class="ptv-copy">Enviamos um código de segurança para<br><span class="ptv-email" id="ptv-email">seu e-mail</span><br>Digite os seis números para continuar.</p>
-      <div class="ptv-code" id="ptv-code-fields">
-        <input aria-label="Dígito 1" inputmode="numeric" autocomplete="one-time-code" maxlength="1">
-        <input aria-label="Dígito 2" inputmode="numeric" maxlength="1">
-        <input aria-label="Dígito 3" inputmode="numeric" maxlength="1">
-        <input aria-label="Dígito 4" inputmode="numeric" maxlength="1">
-        <input aria-label="Dígito 5" inputmode="numeric" maxlength="1">
-        <input aria-label="Dígito 6" inputmode="numeric" maxlength="1">
-      </div>
-      <button class="ptv-primary" id="ptv-confirm" type="button" onclick="submitEmailVerification()">Confirmar e continuar</button>
-      <p class="ptv-resend"><span id="ptv-resend-label">Não recebeu?</span> <button id="ptv-resend" type="button" onclick="resendEmailVerification()" disabled>Reenviar em 60s</button></p>
-      <p class="ptv-status" id="ptv-status" role="status" aria-live="polite"></p>
-      <p class="ptv-foot">O código expira em 5 minutos. Nunca compartilhe este código com ninguém.</p>
-      <button class="ptv-back" type="button" onclick="cancelEmailVerification()">← Sair desta conta</button>
-    </div>
-  </div>
-</div>
+
 
 </body>
 </html>

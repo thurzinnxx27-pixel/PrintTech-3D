@@ -5220,6 +5220,7 @@ function renderRecentlyViewed(inProfile = false) {
   const viewed = ids.map(id => products.find(p => String(p.id) === String(id))).filter(Boolean);
   grid.innerHTML = viewed.length ? productCardsHTML(viewed) : '<div class="empty">Você ainda não visualizou produtos. Explore a loja e eles aparecerão aqui.</div>';
   if (viewed.length) bindProductCards(grid);
+  initScrollAnimations();
 }
 function renderDiscoverySections() {
   // Os destaques agora são selos nos próprios cards; não há vitrines duplicadas na página inicial.

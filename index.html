@@ -1457,7 +1457,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <p class="muted">Acesse sua conta para ver seus pedidos.</p>
         <label class="field"><span>E-mail</span><input type="email" id="login-email" required placeholder="seu@email.com"></label>
         <label class="field"><span>Senha</span><div class="password-input-wrap"><input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-visibility-btn" onclick="togglePasswordVisibility('login-pass', this)" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
-        <button type="submit" class="btn btn-primary w-full" id="btn-do-login">Entrar</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="reset-password-btn" style="display:block;margin:-8px 0 12px auto;padding:6px 0;color:var(--green-dark)" onclick="sendPasswordReset()">Esqueci minha senha</button><button type="submit" class="btn btn-primary w-full" id="btn-do-login">Entrar</button>
         <div class="social-login-divider"><hr><span>ou continue com</span><hr></div>
         <div class="social-buttons">
           <button type="button" class="btn btn-outline w-full" onclick="handleGoogleLogin()">
@@ -2028,7 +2028,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
-  signOut, onAuthStateChanged, updateProfile, GoogleAuthProvider,
+  signOut, onAuthStateChanged, updateProfile, sendPasswordResetEmail, GoogleAuthProvider,
   signInWithPopup
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -2743,6 +2743,20 @@ window.handleRegister = async function (event) {
 };
 
 // Customer authentication
+window.sendPasswordReset = async function () {
+  const email = byId("login-email")?.value.trim();
+  showError("login-error", "");
+  if (!email) { showError("login-error", "Digite seu e-mail no campo acima para receber o link de recuperação."); byId("login-email")?.focus(); return; }
+  const button = byId("reset-password-btn");
+  if (button) { button.disabled = true; button.textContent = "Enviando..."; }
+  try {
+    await sendPasswordResetEmail(auth, email);
+    const status = byId("login-error");
+    if (status) { status.style.color = "var(--green-dark)"; status.textContent = "Se existir uma conta com esse e-mail, você receberá uma mensagem com o link para redefinir a senha. Confira também o spam."; }
+  } catch (error) { showError("login-error", firebaseMessage(error)); }
+  finally { if (button) { button.disabled = false; button.textContent = "Esqueci minha senha"; } }
+};
+
 window.handleLogin = async function (event) {
   event.preventDefault();
   const button = byId("btn-do-login");

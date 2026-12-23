@@ -1285,6 +1285,44 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   #certificate-print-area .certificate-label-qr img,#certificate-print-area .certificate-label-qr canvas{display:block!important}
 }
 
+
+/* Sequência de convergência dos seis dígitos, inspirada na referência */
+#pt-email-verify .ptv-code.is-merging{position:relative;isolation:isolate;animation:none!important}
+#pt-email-verify .ptv-code.is-merging input{
+  z-index:2;
+  pointer-events:none;
+  animation:ptvDigitsConverge 1.42s cubic-bezier(.18,.72,.18,1) both!important;
+  animation-delay:var(--ptv-delay,0ms)!important;
+  will-change:transform,opacity,filter;
+}
+@keyframes ptvDigitsConverge{
+  0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
+  28%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(0) scale(.92);filter:blur(0)}
+  48%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(45deg) scale(.82);filter:blur(0)}
+  70%{opacity:.9;transform:translate3d(0,0,0) rotate(135deg) scale(.62);filter:blur(.3px)}
+  88%{opacity:.35;transform:translate3d(0,0,0) rotate(225deg) scale(.25);filter:blur(1.5px)}
+  100%{opacity:0;transform:translate3d(0,0,0) rotate(360deg) scale(0);filter:blur(3px)}
+}
+#pt-email-verify .ptv-card.is-success .ptv-lock{
+  width:66px;height:66px;flex-basis:66px;margin:0 0 24px;
+  border:0;border-radius:50%;background:transparent;box-shadow:none;
+  animation:ptvSuccessSettle .55s cubic-bezier(.16,1,.3,1) both;
+}
+#pt-email-verify .ptv-card.is-success .ptv-lock:before,
+#pt-email-verify .ptv-card.is-success .ptv-lock:after{display:none!important;content:none!important}
+#pt-email-verify .ptv-card.is-success .ptv-lock svg{
+  display:block!important;opacity:1!important;width:66px;height:66px;overflow:visible;
+}
+@keyframes ptvSuccessSettle{
+  0%{opacity:0;transform:scale(.18) rotate(-35deg)}
+  70%{opacity:1;transform:scale(1.12) rotate(5deg)}
+  100%{opacity:1;transform:scale(1) rotate(0)}
+}
+#pt-email-verify .ptv-card.is-success .ptv-copy{margin-bottom:30px}
+@media(prefers-reduced-motion:reduce){
+  #pt-email-verify .ptv-code.is-merging input{animation:none!important;opacity:0}
+}
+
 </style>
 </head>
 <body>
@@ -2498,6 +2536,41 @@ window.toggleFav = function (id, event) {
 
 const PRINTTECH_WORKER_URL = "https://printlab-ai.thurzinnxx27.workers.dev/";
 
+
+// Anima os seis dígitos em conjunto antes de exibir a confirmação.
+let verificationMergePromise = null;
+const verificationLockMarkup = document.querySelector("#pt-email-verify .ptv-lock")?.innerHTML || "";
+function animateVerificationDigits() {
+  if (verificationMergePromise) return verificationMergePromise;
+  const row = byId("ptv-code-fields");
+  const fields = getEmailVerificationFields();
+  if (!row || fields.length !== 6) return Promise.resolve();
+  const rowRect = row.getBoundingClientRect();
+  const centerX = rowRect.left + rowRect.width / 2;
+  const centerY = rowRect.top + rowRect.height / 2;
+  const orbit = [[0,-34],[31,-17],[31,17],[0,34],[-31,17],[-31,-17]];
+  fields.forEach((field,index) => {
+    const rect = field.getBoundingClientRect();
+    field.style.setProperty("--ptv-gather-x", (centerX - (rect.left + rect.width/2) + orbit[index][0]) + "px");
+    field.style.setProperty("--ptv-gather-y", (centerY - (rect.top + rect.height/2) + orbit[index][1]) + "px");
+    field.style.setProperty("--ptv-delay", (index * 55) + "ms");
+  });
+  row.classList.remove("is-merging");
+  void row.offsetWidth;
+  row.classList.add("is-merging");
+  fields.forEach(field => field.classList.remove("ptv-roll"));
+  verificationMergePromise = new Promise(resolve => setTimeout(() => {
+    row.classList.remove("is-merging");
+    fields.forEach(field => {
+      field.style.removeProperty("--ptv-gather-x");
+      field.style.removeProperty("--ptv-gather-y");
+      field.style.removeProperty("--ptv-delay");
+    });
+    resolve();
+  }, 1420));
+  return verificationMergePromise;
+}
+
 function getEmailVerificationFields() {
   return [...document.querySelectorAll("#ptv-code-fields input")];
 }
@@ -2558,6 +2631,16 @@ function showEmailVerification(user) {
   const rememberCheckbox = byId("ptv-remember-device");
   if (rememberCheckbox) rememberCheckbox.checked = false;
   const verificationCard = document.querySelector("#pt-email-verify .ptv-card");
+  const resetLock = document.querySelector("#pt-email-verify .ptv-lock");
+  if (resetLock) resetLock.innerHTML = verificationLockMarkup;
+  verificationMergePromise = null;
+  const codeRow = byId("ptv-code-fields");
+  codeRow?.classList.remove("is-merging");
+  getEmailVerificationFields().forEach(field => {
+    field.style.removeProperty("--ptv-gather-x");
+    field.style.removeProperty("--ptv-gather-y");
+    field.style.removeProperty("--ptv-delay");
+  });
   verificationCard?.classList.remove("is-verifying", "is-success", "has-error");
   byId("ptv-title").textContent = "Confirme seu e-mail";
   const defaultCopy = document.querySelector("#pt-email-verify .ptv-copy");
@@ -2632,6 +2715,7 @@ window.submitEmailVerification = async function () {
   button.classList.add("is-loading");
   button.textContent = "Verificando...";
   const verificationCard = document.querySelector("#pt-email-verify .ptv-card");
+  await animateVerificationDigits();
   verificationCard?.classList.remove("has-error", "is-success");
   verificationCard?.classList.add("is-verifying");
   setEmailVerificationStatus("Conferindo seu código com segurança...");
@@ -2664,6 +2748,8 @@ window.submitEmailVerification = async function () {
       try { localStorage.removeItem(deviceKey); } catch (_) {}
     }
     emailVerificationReady = true;
+    const successLock = document.querySelector("#pt-email-verify .ptv-lock");
+    if (successLock) successLock.innerHTML = '<svg viewBox="0 0 60 60" role="img" aria-label="Verificado"><circle cx="30" cy="30" r="27" fill="none" stroke="rgba(54,224,137,.45)" stroke-width="1.5"/><rect x="13" y="13" width="34" height="34" rx="6" fill="rgba(15,70,43,.25)" stroke="#42e89a" stroke-width="2"/><path d="m21 30 6 6 13-14" fill="none" stroke="#75ffb4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     verificationCard?.classList.remove("is-verifying");
     verificationCard?.classList.add("is-success");
     byId("ptv-title").textContent = "Verificado com sucesso";

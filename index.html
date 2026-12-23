@@ -1779,9 +1779,9 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       </section>
 
 <section id="tab-certificates" class="hidden"><div class="card">
-<div class="admin-head" style="align-items:center;gap:12px;flex-wrap:wrap"><div><h3>🏷️ Certificados e QR Code</h3><p class="muted" style="font-size:13px">Preencha o básico, escolha uma mensagem pronta e gere a etiqueta da peça.</p></div><button class="btn btn-outline" type="button" onclick="loadProductCertificates()">↻ Atualizar</button></div>
+<div class="admin-head" style="align-items:center;gap:12px;flex-wrap:wrap"><div><h3>🏷️ Certificados e QR Code</h3><p class="muted" style="font-size:13px">Preencha o básico, escolha uma mensagem pronta e gere a etiqueta da peça.</p></div><button class="btn btn-outline" type="button" id="certificate-refresh-btn">↻ Atualizar</button></div>
 <div class="certificate-admin-grid">
-<form id="certificate-form" class="card" style="box-shadow:none;background:var(--bg-soft)" onsubmit="createProductCertificate(event)">
+<form id="certificate-form" class="card" style="box-shadow:none;background:var(--bg-soft)">
 <h4>Novo QR Code</h4>
 <label class="field"><span>Nome da peça *</span><input id="certificate-product" required maxlength="100" placeholder="Ex.: Suporte de headphone"></label>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span>Cor</span><input id="certificate-color" maxlength="40" placeholder="Ex.: Preto"></label><label class="field"><span>Material</span><input id="certificate-material" maxlength="40" value="PLA"></label></div>
@@ -5706,7 +5706,7 @@ async function createProductCertificate(event){
     latestCertificateForPrint={id,...data};byId("certificate-form-status").textContent="Certificado criado. Agora você pode imprimir a etiqueta.";
     refreshCertificatePreview();await loadProductCertificates();window.printProductCertificate(id);showToast("Certificado digital criado com sucesso.");
   }catch(error){console.error(error);byId("certificate-form-status").textContent="Não foi possível criar: "+firebaseMessage(error);}
-  finally{button.disabled=false;button.textContent="Criar certificado e QR Code";}
+  finally{button.disabled=false;button.textContent="Gerar QR Code e imprimir";}
 }
 async function loadProductCertificates(){
   const list=byId("product-certificates-list");if(!list)return;
@@ -5753,6 +5753,9 @@ async function loadPublicCertificate(id){
 
 function init() {
   setupVerificationInputs();
+  const certificateForm=byId("certificate-form");
+  certificateForm?.addEventListener("submit",createProductCertificate);
+  byId("certificate-refresh-btn")?.addEventListener("click",loadProductCertificates);
   ["certificate-product","certificate-color","certificate-material"].forEach(id=>byId(id)?.addEventListener("input",refreshCertificatePreview));byId("certificate-message")?.addEventListener("change",refreshCertificatePreview);
   byId("product-certificates-list")?.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.certificatePrint)window.printProductCertificate(b.dataset.certificatePrint);if(b.dataset.certificateOpen)window.openPublicCertificate(b.dataset.certificateOpen);if(b.dataset.certificateRevoke)window.revokeProductCertificate(b.dataset.certificateRevoke);});
   const certMatch=location.hash.match(/^#certificado=(.+)$/);if(certMatch)loadPublicCertificate(decodeURIComponent(certMatch[1]));else refreshCertificatePreview();

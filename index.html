@@ -1106,7 +1106,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 .certificate-label-serial{display:block;width:100%;max-width:100%;font-size:5pt;line-height:1.1;color:#555;overflow-wrap:anywhere;word-break:break-all}
 .certificate-label-qr{width:18mm;height:18mm;min-width:18mm;max-width:18mm;display:grid;place-items:center;align-self:center;overflow:hidden}
 .certificate-label-qr img,.certificate-label-qr canvas{display:block;width:18mm!important;height:18mm!important;max-width:18mm!important;max-height:18mm!important;image-rendering:pixelated}
-.certificate-list{display:grid;gap:10px;margin-top:14px}.certificate-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}.certificate-row-main{min-width:0;display:grid;gap:3px}.certificate-row-main strong{overflow-wrap:anywhere}.certificate-row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.certificate-list{display:grid;gap:10px;margin-top:14px}.certificate-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}.certificate-row-main{min-width:0;display:grid;gap:3px}.certificate-row-main strong{overflow-wrap:anywhere}.certificate-row-actions{display:flex;gap:7px;flex-wrap:wrap}.certificate-video-upload{position:relative;overflow:hidden}.certificate-video-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}.certificate-video-player{width:100%;max-height:420px;border-radius:14px;background:#000;display:block;margin-top:12px}.certificate-video-section{margin-top:22px;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft)}
 .certificate-public-card{max-width:720px;margin:50px auto;padding:clamp(22px,5vw,42px);border:1px solid var(--border);border-radius:22px;background:var(--bg);box-shadow:var(--shadow-md)}.certificate-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800}.certificate-status.revoked{background:#fff0f0;color:#b42318}.certificate-public-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.certificate-public-field{padding:13px;border-radius:12px;background:var(--bg-soft);min-width:0}.certificate-public-field small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.certificate-public-field strong{overflow-wrap:anywhere}.certificate-print-only{display:none}
 @media(max-width:700px){.certificate-admin-grid{grid-template-columns:1fr}.certificate-public-grid{grid-template-columns:1fr 1fr}.certificate-row{align-items:flex-start;flex-direction:column}}
 @media print{
@@ -2994,6 +2994,18 @@ function populateEditForm() {
   const preview = byId("edit-avatar-preview");
   if (currentUserProfile.avatar && safeImageURL(currentUserProfile.avatar)) preview.innerHTML = `<img src="${esc(currentUserProfile.avatar)}" alt="Foto do perfil">`;
   else preview.textContent = (currentUserProfile.name || "U").charAt(0).toUpperCase();
+}
+async function uploadCloudinaryVideo(file, maxBytes = 100 * 1024 * 1024) {
+  if (!file || !file.type.startsWith("video/")) throw new Error("Escolha um vídeo válido.");
+  if (file.size > maxBytes) throw new Error("O vídeo deve ter no máximo 100 MB.");
+  if (!["video/mp4", "video/quicktime", "video/webm"].includes(file.type)) throw new Error("Formato não suportado. Envie MP4, MOV ou WEBM.");
+  const form = new FormData();
+  form.append("file", file);
+  form.append("upload_preset", CONFIG.cloudinaryPreset);
+  const response = await fetch("https://api.cloudinary.com/v1_1/" + CONFIG.cloudinaryCloudName + "/video/upload", { method: "POST", body: form });
+  const data = await response.json();
+  if (!response.ok || !data.secure_url) throw new Error(data.error?.message || "Falha no envio do vídeo. Confira se o preset do Cloudinary permite vídeos.");
+  return { url: data.secure_url, publicId: data.public_id || "", duration: Number(data.duration) || 0, bytes: Number(data.bytes) || file.size };
 }
 async function uploadCloudinaryImage(file, maxBytes = CONFIG.maxImageBytes) {
   if (!file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem.");
@@ -5710,6 +5722,27 @@ function refreshCertificatePreview(){
   const qr=byId("certificate-preview-qr");qr.innerHTML="";
   if(latestCertificateForPrint)certificateQr(qr,certificatePublicUrl(latestCertificateForPrint.id),150);else qr.textContent="QR";
 }
+window.uploadCertificateVideo = async function(id,file){
+  if(!id||!file)return;
+  if(!(await userIsAdmin(currentUser))){alert("Apenas administradores podem enviar vídeos.");return;}
+  const status=byId("certificate-video-status-"+id);
+  if(status)status.textContent="Enviando vídeo…";
+  try{
+    const ref=doc(db,"productCertificates",id),snap=await getDoc(ref);
+    if(!snap.exists())throw new Error("Certificado não encontrado.");
+    if(snap.data().status==="revoked")throw new Error("Não é possível anexar vídeo a um certificado revogado.");
+    const uploaded=await uploadCloudinaryVideo(file);
+    await updateDoc(ref,{videoUrl:uploaded.url,videoPublicId:uploaded.publicId,videoDuration:uploaded.duration,videoBytes:uploaded.bytes,videoUploadedAt:serverTimestamp()});
+    showToast("Vídeo associado ao certificado!");
+    await loadProductCertificates();
+  }catch(error){console.error(error);if(status)status.textContent=error.message||"Não foi possível enviar o vídeo.";alert(error.message||"Não foi possível enviar o vídeo.");}
+};
+window.removeCertificateVideo = async function(id){
+  if(!(await userIsAdmin(currentUser)))return;
+  if(!confirm("Remover o vídeo deste certificado?"))return;
+  try{await updateDoc(doc(db,"productCertificates",id),{videoUrl:null,videoPublicId:null,videoDuration:null,videoBytes:null,videoUploadedAt:null});await loadProductCertificates();showToast("Vídeo removido do certificado.");}
+  catch(error){alert(error.message||"Não foi possível remover o vídeo.");}
+};
 async function createProductCertificate(event){
   event.preventDefault();
   if(!currentUser||!(await userIsAdmin(currentUser))){alert("Apenas administradores podem emitir certificados.");return;}
@@ -5738,7 +5771,7 @@ async function loadProductCertificates(){
     if(snap.empty){list.innerHTML='<div class="empty">Nenhum certificado emitido ainda. Crie o primeiro acima.</div>';return;}
     list.innerHTML=snap.docs.map(item=>{
       const d=item.data(),active=d.status!=="revoked";
-      return '<article class="certificate-row"><div class="certificate-row-main"><strong>'+esc(d.productName||"Peça")+' · '+esc(d.serial||item.id)+'</strong><span class="muted" style="font-size:12px">'+esc(d.customerName||"Sem cliente vinculado")+' · '+esc(d.material||"Material não informado")+' · '+(active?"Ativo":"Revogado")+'</span></div><div class="certificate-row-actions"><button class="btn btn-outline btn-sm" type="button" data-certificate-print="'+esc(item.id)+'">Imprimir QR</button><button class="btn btn-ghost btn-sm" type="button" data-certificate-open="'+esc(item.id)+'">Visualizar</button>'+(active?'<button class="btn btn-ghost btn-sm" type="button" data-certificate-revoke="'+esc(item.id)+'">Revogar</button>':'')+'</div></article>';
+      return '<article class="certificate-row"><div class="certificate-row-main"><strong>'+esc(d.productName||"Peça")+' · '+esc(d.serial||item.id)+'</strong><span class="muted" style="font-size:12px">'+esc(d.customerName||"Sem cliente vinculado")+' · '+esc(d.material||"Material não informado")+' · '+(active?"Ativo":"Revogado")+' · '+(d.videoUrl?"🎬 Timelapse anexado":"Sem vídeo")+'</span><small class="muted" id="certificate-video-status-'+esc(item.id)+'" style="font-size:11px"></small></div><div class="certificate-row-actions"><button class="btn btn-outline btn-sm" type="button" data-certificate-print="'+esc(item.id)+'">Imprimir QR</button><button class="btn btn-ghost btn-sm" type="button" data-certificate-open="'+esc(item.id)+'">Visualizar</button>'+(active?'<label class="btn btn-outline btn-sm certificate-video-upload">🎬 '+(d.videoUrl?"Trocar vídeo":"Enviar timelapse")+'<input type="file" accept="video/mp4,video/quicktime,video/webm" data-certificate-video="'+esc(item.id)+'"></label>':'')+(active&&d.videoUrl?'<button class="btn btn-ghost btn-sm" type="button" data-certificate-video-remove="'+esc(item.id)+'">Remover vídeo</button>':'')+(active?'<button class="btn btn-ghost btn-sm" type="button" data-certificate-revoke="'+esc(item.id)+'">Revogar</button>':'')+'</div></article>';
     }).join("");
   }catch(error){console.error(error);list.innerHTML='<div class="empty">Erro ao carregar certificados: '+esc(firebaseMessage(error))+'</div>';}
 }
@@ -5766,7 +5799,9 @@ async function loadPublicCertificate(id){
     const snap=await getDoc(doc(db,"productCertificates",id));
     if(!snap.exists()){target.innerHTML='<div class="empty">Não encontramos um certificado com este código. Confira o QR Code ou entre em contato com a PrintTech 3D.</div>';return;}
     const d=snap.data(),active=d.status!=="revoked";
-    target.innerHTML='<div style="text-align:center"><span class="certificate-status '+(active?'':'revoked')+'">'+(active?'✓ Certificado válido':'⚠ Certificado revogado')+'</span></div><div class="certificate-public-grid"><div class="certificate-public-field"><small>Peça certificada</small><strong>'+esc(d.productName||"Peça")+'</strong></div><div class="certificate-public-field"><small>Código de autenticidade</small><strong>'+esc(d.serial||id)+'</strong></div><div class="certificate-public-field"><small>Material</small><strong>'+esc(d.material||"Não informado")+'</strong></div><div class="certificate-public-field"><small>Cor</small><strong>'+esc(d.color||"Não informada")+'</strong></div><div class="certificate-public-field"><small>Emitido para</small><strong>'+esc(d.customerName||"Cliente PrintTech 3D")+'</strong></div><div class="certificate-public-field"><small>Pedido</small><strong>'+esc(d.orderId||"Peça avulsa")+'</strong></div></div><div class="card" style="background:var(--bg-soft);box-shadow:none"><small class="muted">MENSAGEM DA PRINTTECH 3D</small><p style="margin-top:8px;font-weight:650">'+esc(d.message||"Obrigado por escolher a PrintTech 3D!")+'</p></div><p class="muted" style="font-size:12px;text-align:center;margin-top:18px">Emitido em '+esc(d.issuedAt?new Date(d.issuedAt).toLocaleDateString("pt-BR"):"data não informada")+'. Para dúvidas, fale com a equipe da PrintTech 3D.</p>';
+    let videoHTML="";
+    if(active&&typeof d.videoUrl==="string"){try{const videoURL=new URL(d.videoUrl);if(videoURL.protocol==="https:"&&videoURL.hostname==="res.cloudinary.com")videoHTML='<section class="certificate-video-section"><div style="text-align:center"><span class="certificate-status">🎬 Vídeo da fabricação</span><h2 style="margin-top:10px">Sua peça ganhando forma</h2><p class="muted" style="font-size:13px">Assista ao timelapse da fabricação desta peça pela PrintTech 3D.</p></div><video class="certificate-video-player" controls playsinline preload="metadata"><source src="'+esc(videoURL.href)+'">Seu navegador não conseguiu reproduzir este vídeo.</video></section>';}catch(_){}}
+    target.innerHTML='<div style="text-align:center"><span class="certificate-status '+(active?'':'revoked')+'">'+(active?'✓ Certificado válido':'⚠ Certificado revogado')+'</span></div><div class="certificate-public-grid"><div class="certificate-public-field"><small>Peça certificada</small><strong>'+esc(d.productName||"Peça")+'</strong></div><div class="certificate-public-field"><small>Código de autenticidade</small><strong>'+esc(d.serial||id)+'</strong></div><div class="certificate-public-field"><small>Material</small><strong>'+esc(d.material||"Não informado")+'</strong></div><div class="certificate-public-field"><small>Cor</small><strong>'+esc(d.color||"Não informada")+'</strong></div><div class="certificate-public-field"><small>Emitido para</small><strong>'+esc(d.customerName||"Cliente PrintTech 3D")+'</strong></div><div class="certificate-public-field"><small>Pedido</small><strong>'+esc(d.orderId||"Peça avulsa")+'</strong></div></div><div class="card" style="background:var(--bg-soft);box-shadow:none"><small class="muted">MENSAGEM DA PRINTTECH 3D</small><p style="margin-top:8px;font-weight:650">'+esc(d.message||"Obrigado por escolher a PrintTech 3D!")+'</p></div>'+videoHTML+'<p class="muted" style="font-size:12px;text-align:center;margin-top:18px">Emitido em '+esc(d.issuedAt?new Date(d.issuedAt).toLocaleDateString("pt-BR"):"data não informada")+'. Para dúvidas, fale com a equipe da PrintTech 3D.</p>';
   }catch(error){console.error(error);target.innerHTML='<div class="empty">Não foi possível consultar o certificado. Tente novamente.</div>';}
 }
 
@@ -5776,7 +5811,8 @@ function init() {
   certificateForm?.addEventListener("submit",createProductCertificate);
   byId("certificate-refresh-btn")?.addEventListener("click",loadProductCertificates);
   ["certificate-product","certificate-color","certificate-material"].forEach(id=>byId(id)?.addEventListener("input",refreshCertificatePreview));byId("certificate-message")?.addEventListener("change",refreshCertificatePreview);
-  byId("product-certificates-list")?.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.certificatePrint)window.printProductCertificate(b.dataset.certificatePrint);if(b.dataset.certificateOpen)window.openPublicCertificate(b.dataset.certificateOpen);if(b.dataset.certificateRevoke)window.revokeProductCertificate(b.dataset.certificateRevoke);});
+  byId("product-certificates-list")?.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.certificatePrint)window.printProductCertificate(b.dataset.certificatePrint);if(b.dataset.certificateOpen)window.openPublicCertificate(b.dataset.certificateOpen);if(b.dataset.certificateRevoke)window.revokeProductCertificate(b.dataset.certificateRevoke);if(b.dataset.certificateVideoRemove)window.removeCertificateVideo(b.dataset.certificateVideoRemove);});
+  byId("product-certificates-list")?.addEventListener("change",event=>{const input=event.target.closest("[data-certificate-video]");if(input?.files?.[0])window.uploadCertificateVideo(input.dataset.certificateVideo,input.files[0]);});
   const certMatch=location.hash.match(/^#certificado=(.+)$/);if(certMatch)loadPublicCertificate(decodeURIComponent(certMatch[1]));else refreshCertificatePreview();
   loadTheme();
   applyLayoutMode();

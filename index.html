@@ -1457,7 +1457,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <p class="muted">Acesse sua conta para ver seus pedidos.</p>
         <label class="field"><span>E-mail</span><input type="email" id="login-email" required placeholder="seu@email.com"></label>
         <label class="field"><span>Senha</span><div class="password-input-wrap"><input type="password" id="login-pass" required autocomplete="current-password" placeholder="••••••••"><button type="button" class="password-visibility-btn" onclick="togglePasswordVisibility('login-pass', this)" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button></div></label>
-        <button type="button" class="btn btn-ghost btn-sm" id="reset-password-btn" style="display:block;margin:-8px 0 12px auto;padding:6px 0;color:var(--green-dark)" onclick="sendPasswordReset()">Esqueci minha senha</button><button type="submit" class="btn btn-primary w-full" id="btn-do-login">Entrar</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="reset-password-btn" style="display:block;margin:-8px 0 12px auto;padding:6px 0;color:var(--green-dark)" onclick="openPasswordReset()">Esqueci minha senha</button><button type="submit" class="btn btn-primary w-full" id="btn-do-login">Entrar</button>
         <div class="social-login-divider"><hr><span>ou continue com</span><hr></div>
         <div class="social-buttons">
           <button type="button" class="btn btn-outline w-full" onclick="handleGoogleLogin()">
@@ -1465,6 +1465,14 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
           </button>
         </div>
         <p class="error" id="login-error" style="margin-top:15px;"></p>
+      </form>
+      <form id="form-reset-password" class="hidden" onsubmit="sendPasswordReset(event)">
+        <h2>Recuperar senha</h2>
+        <p class="muted" style="margin-bottom:18px">Digite o e-mail cadastrado. Vamos enviar um link para você criar uma nova senha.</p>
+        <label class="field"><span>Seu e-mail</span><input type="email" id="reset-email" required autocomplete="email" placeholder="seu@email.com"></label>
+        <p class="error" id="reset-password-error" style="margin:12px 0"></p>
+        <button type="submit" class="btn btn-primary w-full" id="reset-password-submit">Enviar link de recuperação</button>
+        <button type="button" class="btn btn-ghost w-full" style="margin-top:8px" onclick="closePasswordReset()">← Voltar para o login</button>
       </form>
       <form id="form-register" class="hidden" onsubmit="handleRegister(event)">
         <h2>Crie sua conta</h2>
@@ -2743,18 +2751,52 @@ window.handleRegister = async function (event) {
 };
 
 // Customer authentication
-window.sendPasswordReset = async function () {
-  const email = byId("login-email")?.value.trim();
-  showError("login-error", "");
-  if (!email) { showError("login-error", "Digite seu e-mail no campo acima para receber o link de recuperação."); byId("login-email")?.focus(); return; }
-  const button = byId("reset-password-btn");
-  if (button) { button.disabled = true; button.textContent = "Enviando..."; }
+window.openPasswordReset = function () {
+  const email = byId("login-email")?.value.trim() || "";
+  byId("reset-email").value = email;
+  byId("reset-password-error").textContent = "";
+  byId("tab-login").classList.add("hidden");
+  byId("tab-register").classList.add("hidden");
+  byId("form-login").classList.add("hidden");
+  byId("form-register").classList.add("hidden");
+  byId("form-reset-password").classList.remove("hidden");
+  byId("reset-email").focus();
+};
+window.closePasswordReset = function () {
+  byId("form-reset-password").classList.add("hidden");
+  byId("form-login").classList.remove("hidden");
+  byId("tab-login").classList.remove("hidden");
+  byId("tab-register").classList.remove("hidden");
+  byId("reset-password-error").textContent = "";
+};
+window.sendPasswordReset = async function (event) {
+  event.preventDefault();
+  const email = byId("reset-email")?.value.trim();
+  const button = byId("reset-password-submit");
+  const status = byId("reset-password-error");
+  if (!email) return;
+  status.style.color = "var(--muted)";
+  status.textContent = "";
+  button.disabled = true;
+  button.textContent = "Enviando...";
   try {
     await sendPasswordResetEmail(auth, email);
-    const status = byId("login-error");
-    if (status) { status.style.color = "var(--green-dark)"; status.textContent = "Se existir uma conta com esse e-mail, você receberá uma mensagem com o link para redefinir a senha. Confira também o spam."; }
-  } catch (error) { showError("login-error", firebaseMessage(error)); }
-  finally { if (button) { button.disabled = false; button.textContent = "Esqueci minha senha"; } }
+    status.style.color = "var(--green-dark)";
+    status.textContent = "Link enviado! Confira sua caixa de entrada e também o spam. Voltando ao login...";
+    byId("login-email").value = email;
+    window.setTimeout(() => {
+      window.closePasswordReset();
+      showError("login-error", "Enviamos as instruções de recuperação para o e-mail informado. Confira sua caixa de entrada e o spam.");
+      const loginStatus = byId("login-error");
+      if (loginStatus) loginStatus.style.color = "var(--green-dark)";
+    }, 2200);
+  } catch (error) {
+    status.style.color = "var(--danger)";
+    status.textContent = firebaseMessage(error);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Enviar link de recuperação";
+  }
 };
 
 window.handleLogin = async function (event) {

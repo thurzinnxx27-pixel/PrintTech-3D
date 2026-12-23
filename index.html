@@ -1111,13 +1111,17 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 @media(max-width:700px){.certificate-admin-grid{grid-template-columns:1fr}.certificate-public-grid{grid-template-columns:1fr 1fr}.certificate-row{align-items:flex-start;flex-direction:column}}
 @media print{
   @page{size:50mm 30mm;margin:0}
-  html,body{width:50mm!important;height:30mm!important;min-height:0!important;max-height:30mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
+  html,body{width:50mm!important;height:30mm!important;min-height:30mm!important;max-height:30mm!important;margin:0!important;padding:0!important;overflow:hidden!important;background:#fff!important}
   body{position:relative!important}
-  body *{display:none!important;visibility:hidden!important}
-  #certificate-print-area{display:block!important;visibility:visible!important;position:absolute!important;left:0!important;top:0!important;width:50mm!important;height:30mm!important;min-height:30mm!important;max-height:30mm!important;margin:0!important;padding:0!important;overflow:hidden!important;break-after:avoid!important;page-break-after:avoid!important}
-  #certificate-print-area *{display:initial;visibility:visible!important}
-  #certificate-print-area .certificate-label{display:grid!important;position:relative!important;width:50mm!important;height:30mm!important;min-height:30mm!important;max-height:30mm!important;margin:0!important;padding:1.6mm!important;border:0!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}
-  #certificate-print-area .certificate-label-copy{display:flex!important}
+  body *{visibility:hidden!important}
+  #certificate-print-area,#certificate-print-area *{visibility:visible!important}
+  #certificate-print-area{display:block!important;position:absolute!important;left:0!important;top:0!important;width:50mm!important;height:30mm!important;min-height:30mm!important;max-height:30mm!important;margin:0!important;padding:0!important;overflow:hidden!important;break-before:avoid!important;break-after:avoid!important;page-break-before:avoid!important;page-break-after:avoid!important}
+  #certificate-print-area .certificate-label{display:grid!important;grid-template-columns:minmax(0,1fr) 18mm!important;gap:1.4mm!important;position:relative!important;width:50mm!important;height:30mm!important;min-height:30mm!important;max-height:30mm!important;box-sizing:border-box!important;margin:0!important;padding:1.6mm!important;border:0!important;overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important}
+  #certificate-print-area .certificate-label-copy{display:flex!important;flex-direction:column!important;width:100%!important;height:100%!important;min-width:0!important;overflow:hidden!important}
+  #certificate-print-area .certificate-label-brand{display:block!important}
+  #certificate-print-area .certificate-label-product{display:-webkit-box!important}
+  #certificate-print-area .certificate-label-message{display:-webkit-box!important}
+  #certificate-print-area .certificate-label-serial{display:block!important}
   #certificate-print-area .certificate-label-qr{display:grid!important}
   #certificate-print-area .certificate-label-qr img,#certificate-print-area .certificate-label-qr canvas{display:block!important}
 }

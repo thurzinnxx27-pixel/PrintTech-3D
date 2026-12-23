@@ -1016,7 +1016,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 #pt-email-verify .ptv-resend button:disabled{color:#7c8b80;cursor:default}
 #pt-email-verify .ptv-status{min-height:22px;margin:13px 0 0;text-align:center;color:#ff9b9b;font-size:12px;line-height:1.5}
 #pt-email-verify .ptv-status.success{color:#82e9a6}
-#pt-email-verify .ptv-remember{display:flex;align-items:flex-start;gap:10px;margin:0 0 17px;padding:12px 13px;border:1px solid rgba(121,239,163,.2);border-radius:12px;background:rgba(85,223,136,.055);color:#dce9df;text-align:left;cursor:pointer}#pt-email-verify .ptv-remember input{width:17px;height:17px;flex:0 0 17px;margin:2px 0 0;accent-color:#55df88;cursor:pointer}#pt-email-verify .ptv-remember span{display:flex;flex-direction:column;gap:4px}#pt-email-verify .ptv-remember strong{font-size:12px;font-weight:750}#pt-email-verify .ptv-remember small{font-size:10px;line-height:1.45;color:#91a397}#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
+#pt-email-verify .ptv-remember{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:2px 0 18px;padding:13px 15px;border:1px solid rgba(121,239,163,.17);border-radius:18px;background:linear-gradient(135deg,rgba(85,223,136,.075),rgba(255,255,255,.025));color:#dce9df;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;user-select:none}#pt-email-verify .ptv-remember:hover{border-color:rgba(121,239,163,.38);background:linear-gradient(135deg,rgba(85,223,136,.11),rgba(255,255,255,.035))}#pt-email-verify .ptv-remember:active{transform:scale(.992)}#pt-email-verify .ptv-remember input{appearance:none;-webkit-appearance:none;position:relative;width:21px;height:21px;flex:0 0 21px;margin:0;border:1.5px solid rgba(176,198,182,.52);border-radius:50%;background:rgba(4,12,7,.28);cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}#pt-email-verify .ptv-remember input:checked{border-color:#55df88;background:#28c76f;box-shadow:0 0 0 4px rgba(85,223,136,.11)}#pt-email-verify .ptv-remember input:checked:after{content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;border:solid #062111;border-width:0 2px 2px 0;transform:rotate(45deg)}#pt-email-verify .ptv-remember input:focus-visible{outline:2px solid #8bf0ad;outline-offset:4px}#pt-email-verify .ptv-remember span{display:flex;flex-direction:column;gap:4px;min-width:0}#pt-email-verify .ptv-remember strong{font-size:12px;font-weight:750;line-height:1.35}#pt-email-verify .ptv-remember small{font-size:10px;line-height:1.45;color:#91a397}#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
 #pt-email-verify .ptv-back{display:block;margin:17px auto 0;border:0;background:none;color:#a2b0a6;font:650 12px Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s}
 #pt-email-verify .ptv-back:hover{color:#fff}
 @media(max-width:480px){#pt-email-verify{padding:14px;background:rgba(5,12,8,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}#pt-email-verify .ptv-brand{margin-bottom:14px}#pt-email-verify .ptv-card{border-radius:22px;padding:25px 18px}#pt-email-verify .ptv-code{gap:6px;margin:24px 0 15px}#pt-email-verify .ptv-code input{height:51px;border-radius:10px;font-size:22px}}
@@ -2216,6 +2216,8 @@ function setVerificationCountdown(seconds) {
 function showEmailVerification(user) {
   emailVerificationUser = user;
   byId("ptv-email").textContent = maskVerificationEmail(user.email);
+  const rememberCheckbox = byId("ptv-remember-device");
+  if (rememberCheckbox) rememberCheckbox.checked = false;
   byId("pt-email-verify").classList.add("open");
   document.body.style.overflow = "hidden";
   getEmailVerificationFields().forEach(input => {
@@ -2402,9 +2404,31 @@ async function beginEmailVerification(user) {
   emailVerificationReady = false;
   currentUser = user;
   emailVerificationUser = user;
+  hideEmailVerification();
 
   try {
     const { token } = await getVerificationSession(user);
+    const sessionResponse = await fetch(PRINTTECH_WORKER_URL + "verification/status", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({ email: user.email })
+    });
+    const sessionResult = await sessionResponse.json().catch(() => ({}));
+    if (requestId !== emailVerificationRequestId) return;
+    if (!sessionResponse.ok || sessionResult.ok !== true) {
+      throw new Error(sessionResult.error || "Não foi possível consultar a confirmação da sua conta.");
+    }
+
+    if (sessionResult.verified === true) {
+      emailVerificationReady = true;
+      hideEmailVerification();
+      await activateAuthenticatedUser(user);
+      return;
+    }
+
     const deviceKey = `pt3d_trusted_device_${user.uid}`;
     let deviceToken = "";
     try { deviceToken = localStorage.getItem(deviceKey) || ""; } catch (_) {}
@@ -2421,13 +2445,19 @@ async function beginEmailVerification(user) {
       });
       const deviceResult = await deviceResponse.json().catch(() => ({}));
       if (requestId !== emailVerificationRequestId) return;
+
       if (deviceResponse.ok && deviceResult.ok === true && deviceResult.trusted === true) {
         emailVerificationReady = true;
         hideEmailVerification();
         await activateAuthenticatedUser(user);
         return;
       }
-      try { localStorage.removeItem(deviceKey); } catch (_) {}
+
+      if (deviceResponse.ok && deviceResult.ok === true && deviceResult.trusted === false) {
+        try { localStorage.removeItem(deviceKey); } catch (_) {}
+      } else {
+        throw new Error(deviceResult.error || "Não foi possível validar este dispositivo. Tente novamente.");
+      }
     }
 
     if (requestId !== emailVerificationRequestId) return;

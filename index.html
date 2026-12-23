@@ -1025,6 +1025,22 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 @media(prefers-reduced-motion:reduce){#pt-email-verify *,#pt-email-verify.open{animation:none!important;transition:none!important}}
 
 
+/* Gerenciamento de contas no painel restrito */
+.admin-accounts-search{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:18px 0 8px}
+.admin-accounts-search button{min-height:44px;white-space:nowrap}
+.admin-account-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;border:1px solid var(--border);border-radius:13px;background:var(--bg)}
+.admin-account-main{min-width:0;display:grid;gap:4px}
+.admin-account-main strong{font-size:14px;overflow-wrap:anywhere}
+.admin-account-meta{font-size:12px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.admin-account-row .btn{flex:0 0 auto;white-space:nowrap}
+.admin-account-row .btn-danger{border-color:rgba(220,70,70,.38);color:#cf4545}
+.admin-account-row .btn-danger:hover{background:rgba(220,70,70,.08);border-color:#cf4545}
+@media(max-width:560px){
+ .admin-accounts-search{align-items:stretch;flex-direction:column}
+ .admin-accounts-search button{width:100%}
+ .admin-account-row{align-items:stretch;flex-direction:column}
+ .admin-account-row .btn{width:100%}
+}
 /* Painel administrativo: abas organizadas sem sobreposição */
 #admin-dashboard > .tabs{
   display:grid!important;
@@ -1554,6 +1570,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <button class="tab" data-tab="promotions" onclick="switchTab('promotions')">🏷️ Promoções e cupons</button>
         <button class="tab" data-tab="printcalc" onclick="switchTab('printcalc')">🧮 Calculadora 3D</button>
         <button class="tab" data-tab="pos" onclick="switchTab('pos')">🛍️ Venda presencial</button>
+        <button class="tab" data-tab="accounts" onclick="switchTab('accounts')">👥 Contas</button>
       </div>
       <section id="tab-overview">
         <div class="card" style="margin-bottom:16px"><h3>Visão geral da PrintTech 3D</h3><p class="muted" style="font-size:13px">Indicadores atualizados com os dados do site.</p><div id="admin-overview-content"><div class="empty">Carregando indicadores…</div></div></div>
@@ -1746,6 +1763,27 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
             <p class="crm-muted">Acompanhe, aprove para transformar em pedido ou cancele as solicitações.</p>
             <label class="field"><span>Filtrar por situação</span><select id="crm-request-filter" onchange="loadCustomRequests()"><option value="all">Todas</option><option value="recebida">Recebidas</option><option value="analise">Em análise</option><option value="orcamento">Orçamento enviado</option><option value="aprovada">Aprovadas</option><option value="concluida">Concluídas</option><option value="recusada">Canceladas / recusadas</option></select></label>
             <div id="crm-requests-list" class="crm-list"><div class="empty">Carregando…</div></div></div>
+        </div>
+      </section>
+      <section id="tab-accounts" class="hidden">
+        <div class="card">
+          <div class="admin-head" style="align-items:center;gap:12px;flex-wrap:wrap">
+            <div>
+              <h3>👥 Contas cadastradas</h3>
+              <p class="muted" style="font-size:13px">Consulte as contas criadas na PrintTech 3D e pesquise por nome, e-mail ou telefone.</p>
+            </div>
+            <button type="button" class="btn btn-outline" id="admin-accounts-refresh" onclick="loadAdminAccounts(true)">↻ Atualizar lista</button>
+          </div>
+          <form id="admin-accounts-search-form" class="admin-accounts-search" onsubmit="searchAdminAccounts(event)">
+            <label class="field" style="margin:0;flex:1;min-width:180px">
+              <span>Pesquisar cliente</span>
+              <input id="admin-accounts-search" type="search" autocomplete="off" placeholder="Nome, e-mail ou telefone">
+            </label>
+            <button type="submit" class="btn btn-primary" id="admin-accounts-search-button">🔎 Pesquisar</button>
+          </form>
+          <div id="admin-accounts-info" class="crm-muted" style="margin:10px 0">Carregue a lista para consultar as contas cadastradas.</div>
+          <div id="admin-accounts-list" class="crm-list"><div class="empty">Abra esta aba para carregar as contas.</div></div>
+          <button type="button" class="btn btn-outline w-full hidden" id="admin-accounts-more" onclick="loadMoreAdminAccounts()" style="margin-top:14px">Carregar mais contas</button>
         </div>
       </section>
     </div>
@@ -1972,6 +2010,10 @@ const CONFIG = Object.freeze({
 let products = [];
 let orders = [];
 let crmCustomers = [];
+let adminAccounts = [];
+let adminAccountsNextPageToken = "";
+let adminAccountsLoaded = false;
+let adminAccountsLoading = false;
 let selectedPosAccount = null;
 let crmPosLines = [];
 let crmRequestFiles = [];
@@ -4330,7 +4372,8 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "products", "kits", "reports", "promotions", "printcalc", "pos"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  if (name === "accounts") loadAdminAccounts();
   if (name === "reports") renderSalesReport();
   if (name === "printcalc") renderPrintCalculator();
   if (name === "promotions") { renderPromotionCoupons(); loadPromotionContacts(); }
@@ -5400,6 +5443,185 @@ window.savePrintCalculatorSettings=async function(e){e.preventDefault();if(!(awa
 function getPrintEstimate(){const s=printCalculatorSettings||pcDefaults(),g=Number(byId("pc-weight").value),h=Number(byId("pc-hours").value)+Number(byId("pc-minutes").value)/60,q=Number(byId("pc-quantity").value),color=byId("pc-color").value;if(!printCalculatorSettingsLoaded)throw Error("Aguarde o carregamento das configurações.");if(!(s.filamentPerKg>0)||!s.colors?.length)throw Error("A calculadora ainda não foi configurada pelo administrador.");if(!(g>0)||!(h>0)||!Number.isInteger(q)||q<1||q>100||!s.colors.includes(color))throw Error("Confira peso, tempo, quantidade e cor.");const filament=g/1000*s.filamentPerKg*(1+s.wastePercent/100),energy=h*s.powerKw*s.energyTariff,wear=h*s.wearPerHour,labor=h*s.laborPerHour,cost=filament+energy+wear+labor+s.setupFee/q,margin=Math.min(90,Math.max(0,s.profitMargin))/100;let unit=Math.max(s.minimumUnitPrice,cost/(1-margin));const discount=q>=10?s.discount10plus:q>=5?s.discount5to9:q>=2?s.discount2to4:0;unit=Math.round(unit*(1-discount/100)*100)/100;return{g,h,q,color,unit,total:Math.round(unit*q*100)/100,discount};}
 window.calculatePrintEstimate=function(){const box=byId("pc-result"),err=byId("pc-error");err.textContent="";try{const x=getPrintEstimate();box.classList.remove("hidden");box.innerHTML='<strong>'+fmt(x.total)+'</strong><div class="printcalc-note">'+x.q+' unidade(s) · '+fmt(x.unit)+' por unidade · desconto '+x.discount+'%</div>';}catch(e){box.classList.add("hidden");err.textContent=e.message;}};
 window.submitPrintCalculation=async function(e){e.preventDefault();const err=byId("pc-error"),b=byId("pc-submit");err.textContent="";if(!currentUser){showToast("Entre na sua conta para solicitar o orçamento.");showView("account");return;}let x;try{x=getPrintEstimate();}catch(e){err.textContent=e.message;return;}const data={userId:currentUser.uid,customerName:currentUserProfile?.name||currentUser.displayName||"Cliente",customerPhone:currentUserProfile?.phone||"",customerEmail:currentUser.email||"",description:"Impressão 3D personalizada",quantity:x.q,color:x.color,measures:"Peso: "+x.g+" g · Tempo: "+Math.floor(x.h)+" h "+Math.round(x.h%1*60)+" min",intendedUse:byId("pc-use").value.trim(),notes:byId("pc-notes").value.trim(),printCalculation:{grams:x.g,durationHours:x.h,estimatedUnitPrice:x.unit,estimatedTotal:x.total,quantityDiscountPercent:x.discount},quotedPrice:null,source:"calculadora_3d",status:"recebida",createdAt:serverTimestamp(),updatedAt:serverTimestamp()};if(!data.intendedUse){err.textContent="Informe a finalidade da peça.";return;}b.disabled=true;try{await addDoc(collection(db,"customRequests"),data);showToast("Solicitação enviada! Acompanhe em Minha Conta → Minhas Encomendas.");byId("printcalc-form").reset();byId("pc-minutes").value="0";byId("pc-quantity").value="1";byId("pc-result").classList.add("hidden");}catch(e){err.textContent=firebaseMessage(e);}finally{b.disabled=false;}};
+// ===============================
+ // ADMIN — LISTAR, PESQUISAR E EXCLUIR CONTAS
+ // ===============================
+
+async function requestAdminAccounts(path, payload = {}) {
+  if (!currentUser || !emailVerificationReady || !(await userIsAdmin(currentUser))) {
+    throw new Error("Acesso restrito ao administrador.");
+  }
+
+  const token = await currentUser.getIdToken(true);
+  const response = await fetch(PRINTTECH_WORKER_URL + path, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify(payload)
+  });
+
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) {
+    throw new Error(result.error || "Não foi possível concluir a operação.");
+  }
+  return result;
+}
+
+function normalizeAdminAccountSearch(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function renderAdminAccounts() {
+  const box = byId("admin-accounts-list");
+  const info = byId("admin-accounts-info");
+  const more = byId("admin-accounts-more");
+  if (!box) return;
+
+  const term = normalizeAdminAccountSearch(byId("admin-accounts-search")?.value || "");
+  const filtered = adminAccounts
+    .filter(account => [
+      account.name, account.email, account.phone,
+      account.city, account.state, account.uid
+    ].some(value => normalizeAdminAccountSearch(value).includes(term)))
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR"));
+
+  if (info) {
+    const loaded = adminAccounts.length;
+    info.textContent = term
+      ? `${filtered.length} resultado(s) entre ${loaded} conta(s) carregada(s).`
+      : `${loaded} conta(s) carregada(s).` + (adminAccountsNextPageToken ? " Existem mais contas para carregar." : " Lista completa carregada.");
+  }
+
+  box.innerHTML = filtered.length ? filtered.map(account => {
+    const created = account.createdAt
+      ? new Date(account.createdAt).toLocaleDateString("pt-BR")
+      : "Data não disponível";
+    const location = [account.city, account.state].filter(Boolean).join(" / ");
+    const isCurrent = currentUser && account.uid === currentUser.uid;
+
+    return `<article class="admin-account-row">
+      <div class="admin-account-main">
+        <strong>${esc(account.name || "Cliente")}${isCurrent ? " · Sua conta" : ""}</strong>
+        <div class="admin-account-meta">${esc(account.email || "E-mail não informado")}</div>
+        <div class="admin-account-meta">${esc(account.phone || "Telefone não informado")}${location ? " · " + esc(location) : ""}</div>
+        <div class="admin-account-meta">Cadastro: ${esc(created)}</div>
+      </div>
+      <button type="button" class="btn btn-outline btn-sm btn-danger" ${isCurrent ? "disabled" : ""} onclick="deleteAdminAccount('${esc(account.uid)}')">${isCurrent ? "Conta atual" : "Excluir conta"}</button>
+    </article>`;
+  }).join("") : '<div class="empty">Nenhuma conta encontrada com essa pesquisa.</div>';
+
+  if (more) {
+    more.classList.toggle("hidden", !adminAccountsNextPageToken);
+    more.disabled = adminAccountsLoading;
+    more.textContent = adminAccountsLoading ? "Carregando..." : "Carregar mais contas";
+  }
+}
+
+window.loadAdminAccounts = async function(reset = false) {
+  if (adminAccountsLoading) return;
+  const box = byId("admin-accounts-list");
+  const refresh = byId("admin-accounts-refresh");
+  if (!box) return;
+
+  if (reset || !adminAccountsLoaded) {
+    adminAccounts = [];
+    adminAccountsNextPageToken = "";
+    adminAccountsLoaded = false;
+    box.innerHTML = '<div class="empty">Carregando contas cadastradas…</div>';
+  }
+
+  adminAccountsLoading = true;
+  if (refresh) { refresh.disabled = true; refresh.textContent = "Atualizando…"; }
+
+  try {
+    const result = await requestAdminAccounts("admin/accounts/list", {
+      pageSize: 500,
+      pageToken: adminAccountsNextPageToken
+    });
+    adminAccounts.push(...(Array.isArray(result.accounts) ? result.accounts : []));
+    adminAccountsNextPageToken = result.nextPageToken || "";
+    adminAccountsLoaded = true;
+    renderAdminAccounts();
+  } catch (error) {
+    box.innerHTML = `<div class="empty">${esc(error.message || "Não foi possível carregar as contas.")}</div>`;
+    const info = byId("admin-accounts-info");
+    if (info) info.textContent = "Confira se o Worker 4.3 está publicado e se a conta de serviço tem permissão para consultar usuários.";
+  } finally {
+    adminAccountsLoading = false;
+    if (refresh) { refresh.disabled = false; refresh.textContent = "↻ Atualizar lista"; }
+    renderAdminAccounts();
+  }
+};
+
+window.loadMoreAdminAccounts = async function() {
+  if (!adminAccountsNextPageToken || adminAccountsLoading) return;
+  await window.loadAdminAccounts(false);
+};
+
+window.searchAdminAccounts = async function(event) {
+  event.preventDefault();
+  const button = byId("admin-accounts-search-button");
+  const info = byId("admin-accounts-info");
+  if (button) { button.disabled = true; button.textContent = "Pesquisando…"; }
+
+  try {
+    // Garante que a busca considere todas as páginas, não só os primeiros clientes carregados.
+    while (adminAccountsNextPageToken && !adminAccountsLoading) {
+      const result = await requestAdminAccounts("admin/accounts/list", {
+        pageSize: 500,
+        pageToken: adminAccountsNextPageToken
+      });
+      adminAccounts.push(...(Array.isArray(result.accounts) ? result.accounts : []));
+      adminAccountsNextPageToken = result.nextPageToken || "";
+    }
+    adminAccountsLoaded = true;
+    renderAdminAccounts();
+  } catch (error) {
+    if (info) info.textContent = error.message || "Não foi possível pesquisar as contas.";
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "🔎 Pesquisar"; }
+  }
+};
+
+window.deleteAdminAccount = async function(uid) {
+  if (!uid || !currentUser || uid === currentUser.uid) {
+    showToast("Não é possível excluir a conta atualmente conectada.");
+    return;
+  }
+
+  const selected = adminAccounts.find(account => account.uid === uid);
+  if (!selected) return;
+
+  const accepted = window.confirm(
+    `Excluir definitivamente a conta de ${selected.name || selected.email || "este cliente"}?\n\nO acesso será removido do Firebase Authentication e os dados de perfil, fidelidade, avaliações e encomendas personalizadas vinculadas serão apagados. Os pedidos já realizados serão preservados no histórico comercial.`
+  );
+  if (!accepted) return;
+
+  const typed = window.prompt('Para confirmar, digite EXCLUIR:');
+  if (String(typed || "").trim().toUpperCase() !== "EXCLUIR") {
+    showToast("Exclusão cancelada.");
+    return;
+  }
+
+  try {
+    await requestAdminAccounts("admin/accounts/delete", {
+      uid,
+      confirmation: "EXCLUIR"
+    });
+    adminAccounts = adminAccounts.filter(account => account.uid !== uid);
+    renderAdminAccounts();
+    showToast("Conta excluída com sucesso.");
+  } catch (error) {
+    showToast(error.message || "Não foi possível excluir esta conta.");
+  }
+};
+
 function init() {
   setupVerificationInputs();
   loadTheme();

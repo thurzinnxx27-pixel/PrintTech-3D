@@ -5692,7 +5692,7 @@ async function createProductCertificate(event){
   const orderId=byId("certificate-order").value,order=orders.find(item=>item.id===orderId);
   const random=Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
   const id="PT3D-"+Date.now().toString(36).toUpperCase()+"-"+random;
-  const data={serial:id,productName:product.slice(0,100),material:(byId("certificate-material").value.trim()||"PLA").slice(0,40),color:byId("certificate-color").value.trim().slice(0,40),customerName:byId("certificate-customer").value.trim().slice(0,80),message:message.slice(0,160),orderId:order?.orderId||order?.id||"",status:"active",issuedBy:currentUser.uid,issuedAt:new Date().toISOString(),createdAt:serverTimestamp()};
+  const data={serial:id,productName:product.slice(0,100),material:(byId("certificate-material").value.trim()||"PLA").slice(0,40),color:byId("certificate-color").value.trim().slice(0,40),customerName:byId("certificate-customer").value.trim().slice(0,80),message:message.slice(0,160),orderId:order?.orderId||order?.id||"",status:"active",issuedAt:new Date().toISOString(),createdAt:serverTimestamp()};
   const button=byId("certificate-create-btn");button.disabled=true;button.textContent="Emitindo certificado…";
   try{
     await setDoc(doc(db,"productCertificates",id),data);
@@ -5731,7 +5731,7 @@ window.openPublicCertificate=async function(id){location.hash="certificado="+enc
 window.revokeProductCertificate=async function(id){
   if(!(await userIsAdmin(currentUser)))return;
   if(!confirm("Revogar este certificado? O QR continuará abrindo a página, mas mostrará que ele não é mais válido."))return;
-  try{await updateDoc(doc(db,"productCertificates",id),{status:"revoked",revokedAt:serverTimestamp(),revokedBy:currentUser.uid});await loadProductCertificates();showToast("Certificado revogado.");}catch(error){alert(firebaseMessage(error));}
+  try{await updateDoc(doc(db,"productCertificates",id),{status:"revoked",revokedAt:serverTimestamp()});await loadProductCertificates();showToast("Certificado revogado.");}catch(error){alert(firebaseMessage(error));}
 };
 async function loadPublicCertificate(id){
   showView("certificate");const target=byId("certificate-public-content");target.innerHTML='<div class="empty">Consultando autenticidade…</div>';

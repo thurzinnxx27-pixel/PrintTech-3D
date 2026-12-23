@@ -5614,15 +5614,22 @@ window.deleteAdminAccount = async function(uid) {
   }
 
   try {
-    await requestAdminAccounts("admin/accounts/delete", {
+    const result = await requestAdminAccounts("admin/accounts/delete", {
       uid,
       confirmation: "EXCLUIR"
     });
+
+    if (result.deleted !== true || result.cleanupPending === true) {
+      throw new Error("O acesso pode ter sido removido, mas o perfil ainda precisa ser apagado do Firestore. A conta continuará na lista até a limpeza ser concluída.");
+    }
+
     adminAccounts = adminAccounts.filter(account => account.uid !== uid);
     renderAdminAccounts();
-    showToast("Conta excluída com sucesso.");
+    showToast("Conta e perfil excluídos com sucesso.");
   } catch (error) {
     showToast(error.message || "Não foi possível excluir esta conta.");
+    // Mantém o cliente visível para permitir nova tentativa quando a limpeza falhar.
+    renderAdminAccounts();
   }
 };
 

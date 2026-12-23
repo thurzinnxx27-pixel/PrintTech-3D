@@ -1976,6 +1976,8 @@ let promotionContacts = [];
 let activeCoupon = null;
 let isExpress = false;
 let registrationInProgress = false;
+let explicitAuthActionInProgress = false;
+let verificationFlowUserId = "";
 let pendingReceipt = null;
 
 const STATUS = {
@@ -2399,11 +2401,12 @@ async function activateAuthenticatedUser(user) {
   checkLoyaltyPromoMembership();
 }
 
-async function beginEmailVerification(user) {
+async function beginEmailVerification(user, promptIfNeeded = true) {
   const requestId = ++emailVerificationRequestId;
   emailVerificationReady = false;
   currentUser = user;
   emailVerificationUser = user;
+  verificationFlowUserId = user.uid;
   hideEmailVerification();
 
   try {
@@ -2461,13 +2464,24 @@ async function beginEmailVerification(user) {
     }
 
     if (requestId !== emailVerificationRequestId) return;
+
+    if (!promptIfNeeded) {
+      hideEmailVerification();
+      return;
+    }
+
     showEmailVerification(user);
     await sendEmailVerificationCode();
   } catch (error) {
     if (requestId === emailVerificationRequestId) {
-      showEmailVerification(user);
       setVerificationCountdown(0);
-      setEmailVerificationStatus(error.message || "Não foi possível verificar este dispositivo. Tente novamente.");
+      if (promptIfNeeded) {
+        showEmailVerification(user);
+        setEmailVerificationStatus(error.message || "Não foi possível verificar este dispositivo. Tente novamente.");
+      } else {
+        hideEmailVerification();
+        console.warn("Verificação silenciosa da sessão não concluída:", error);
+      }
     }
   }
 }
@@ -2514,6 +2528,7 @@ window.handleRegister = async function (event) {
   registrationInProgress = true;
 
   try {
+    explicitAuthActionInProgress = true;
     const credential = await createUserWithEmailAndPassword(auth, data.email, data.password);
     const user = credential.user;
     await updateProfile(user, { displayName: data.name });
@@ -2536,6 +2551,8 @@ window.handleRegister = async function (event) {
     await setDoc(doc(db, "users", user.uid), profile, { merge: true });
     currentUserProfile = { ...profile, createdAt: new Date() };
     registrationInProgress = false;
+    await beginEmailVerification(user, true);
+    explicitAuthActionInProgress = false;
     byId("form-register").reset();
     showError("register-error", "");
     showToast("Conta criada com sucesso!");
@@ -2544,6 +2561,7 @@ window.handleRegister = async function (event) {
   } catch (error) {
     console.error("Erro ao criar conta:", error);
     registrationInProgress = false;
+    explicitAuthActionInProgress = false;
     showError("register-error", firebaseMessage(error));
   } finally {
     registrationInProgress = false;
@@ -2560,18 +2578,29 @@ window.handleLogin = async function (event) {
   button.textContent = "Entrando...";
   showError("login-error", "");
   try {
-    await signInWithEmailAndPassword(auth, byId("login-email").value.trim(), byId("login-pass").value);
+    explicitAuthActionInProgress = true;
+    const credential = await signInWithEmailAndPassword(auth, byId("login-email").value.trim(), byId("login-pass").value);
+    await beginEmailVerification(credential.user, true);
+    explicitAuthActionInProgress = false;
     byId("form-login").reset();
     switchClientTab("orders");
-  } catch (error) { showError("login-error", firebaseMessage(error)); }
-  finally { button.disabled = false; button.textContent = "Entrar"; }
+  } catch (error) {
+    explicitAuthActionInProgress = false;
+    showError("login-error", firebaseMessage(error));
+  } finally { button.disabled = false; button.textContent = "Entrar"; }
 };
 window.handleGoogleLogin = async function () {
   showError("login-error", "");
   try {
-    await signInWithPopup(auth, new GoogleAuthProvider());
+    explicitAuthActionInProgress = true;
+    const credential = await signInWithPopup(auth, new GoogleAuthProvider());
+    await beginEmailVerification(credential.user, true);
+    explicitAuthActionInProgress = false;
     switchClientTab("orders");
-  } catch (error) { showError("login-error", firebaseMessage(error)); }
+  } catch (error) {
+    explicitAuthActionInProgress = false;
+    showError("login-error", firebaseMessage(error));
+  }
 };
 window.handleLogout = async function () {
   try { try { Object.keys(localStorage).filter(key => key.startsWith("pt3d_verified_")).forEach(key => localStorage.removeItem(key)); } catch (_) {} await signOut(auth); showView("store"); showToast("Você saiu da sua conta."); }
@@ -2679,10 +2708,22 @@ window.joinLoyaltyPromo = async function () {
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   if (user) {
-    await beginEmailVerification(user);
+    if (explicitAuthActionInProgress) {
+      emailVerificationReady = false;
+      emailVerificationUser = user;
+      return;
+    }
+
+    if (verificationFlowUserId === user.uid) return;
+
+    // A sessão restaurada ao abrir a loja é conferida silenciosamente.
+    // Visitantes não veem o modal; ele só aparece após login ou cadastro.
+    await beginEmailVerification(user, false);
   } else {
     emailVerificationRequestId++;
     emailVerificationReady = false;
+    explicitAuthActionInProgress = false;
+    verificationFlowUserId = "";
     emailVerificationUser = null;
     emailVerificationSessionKey = "";
     hideEmailVerification();

@@ -5664,8 +5664,91 @@ window.deleteAdminAccount = async function(uid) {
   }
 };
 
+
+/* CERTIFICADOS DIGITAIS PRINTTECH */
+let latestCertificateForPrint = null;
+function certificatePublicUrl(id){return location.origin+location.pathname+"#certificado="+encodeURIComponent(id);}
+function certificateQr(target,url,size){
+  if(!target)return;target.innerHTML="";
+  if(typeof QRCode==="undefined"){target.textContent="QR indisponível";return;}
+  new QRCode(target,{text:url,width:size||180,height:size||180,colorDark:"#111111",colorLight:"#ffffff",correctLevel:QRCode.CorrectLevel.M});
+}
+function refreshCertificatePreview(){
+  const product=byId("certificate-product")?.value.trim()||"Sua peça personalizada";
+  const message=byId("certificate-message")?.value.trim()||"Sua mensagem especial aparecerá aqui.";
+  const color=byId("certificate-color")?.value.trim(),material=byId("certificate-material")?.value.trim()||"PLA";
+  const preview=byId("certificate-label-preview");if(!preview)return;
+  preview.querySelector(".certificate-label-product").textContent=product;
+  preview.querySelector(".certificate-label-message").textContent=[message,color?("Cor: "+color):"",material].filter(Boolean).join(" · ");
+  preview.querySelector(".certificate-label-serial").textContent=latestCertificateForPrint?.serial||"CERTIFICADO DIGITAL";
+  const qr=byId("certificate-preview-qr");qr.innerHTML="";
+  if(latestCertificateForPrint)certificateQr(qr,certificatePublicUrl(latestCertificateForPrint.id),150);else qr.textContent="QR";
+}
+async function createProductCertificate(event){
+  event.preventDefault();
+  if(!currentUser||!(await userIsAdmin(currentUser))){alert("Apenas administradores podem emitir certificados.");return;}
+  const product=byId("certificate-product").value.trim(),message=byId("certificate-message").value.trim();
+  if(!product||!message){alert("Preencha o nome da peça e a mensagem.");return;}
+  const orderId=byId("certificate-order").value,order=orders.find(item=>item.id===orderId);
+  const random=Array.from(crypto.getRandomValues(new Uint8Array(4))).map(x=>x.toString(16).padStart(2,"0")).join("").toUpperCase();
+  const id="PT3D-"+Date.now().toString(36).toUpperCase()+"-"+random;
+  const data={serial:id,productName:product.slice(0,100),material:(byId("certificate-material").value.trim()||"PLA").slice(0,40),color:byId("certificate-color").value.trim().slice(0,40),customerName:byId("certificate-customer").value.trim().slice(0,80),message:message.slice(0,160),orderId:order?.orderId||order?.id||"",status:"active",issuedBy:currentUser.uid,issuedAt:new Date().toISOString(),createdAt:serverTimestamp()};
+  const button=byId("certificate-create-btn");button.disabled=true;button.textContent="Emitindo certificado…";
+  try{
+    await setDoc(doc(db,"productCertificates",id),data);
+    latestCertificateForPrint={id,...data};byId("certificate-form-status").textContent="Certificado criado. Agora você pode imprimir a etiqueta.";
+    refreshCertificatePreview();await loadProductCertificates();window.printProductCertificate(id);showToast("Certificado digital criado com sucesso.");
+  }catch(error){console.error(error);byId("certificate-form-status").textContent="Não foi possível criar: "+firebaseMessage(error);}
+  finally{button.disabled=false;button.textContent="Criar certificado e QR Code";}
+}
+async function loadProductCertificates(){
+  const list=byId("product-certificates-list");if(!list)return;
+  if(!(await userIsAdmin(currentUser))){list.innerHTML='<div class="empty">Acesso administrativo necessário.</div>';return;}
+  const select=byId("certificate-order");
+  if(select){const completed=orders.filter(o=>o.status==="concluido");const previous=select.value;select.innerHTML='<option value="">Sem vínculo com pedido</option>'+completed.map(o=>'<option value="'+esc(o.id)+'">'+esc(o.orderId||o.id)+' · '+esc(o.customer?.name||"Cliente")+'</option>').join("");if(previous)select.value=previous;}
+  list.innerHTML='<div class="empty">Carregando certificados…</div>';
+  try{
+    const snap=await getDocs(query(collection(db,"productCertificates"),orderBy("createdAt","desc"),limit(100)));
+    if(snap.empty){list.innerHTML='<div class="empty">Nenhum certificado emitido ainda. Crie o primeiro acima.</div>';return;}
+    list.innerHTML=snap.docs.map(item=>{
+      const d=item.data(),active=d.status!=="revoked";
+      return '<article class="certificate-row"><div class="certificate-row-main"><strong>'+esc(d.productName||"Peça")+' · '+esc(d.serial||item.id)+'</strong><span class="muted" style="font-size:12px">'+esc(d.customerName||"Sem cliente vinculado")+' · '+esc(d.material||"Material não informado")+' · '+(active?"Ativo":"Revogado")+'</span></div><div class="certificate-row-actions"><button class="btn btn-outline btn-sm" type="button" data-certificate-print="'+esc(item.id)+'">Imprimir QR</button><button class="btn btn-ghost btn-sm" type="button" data-certificate-open="'+esc(item.id)+'">Visualizar</button>'+(active?'<button class="btn btn-ghost btn-sm" type="button" data-certificate-revoke="'+esc(item.id)+'">Revogar</button>':'')+'</div></article>';
+    }).join("");
+  }catch(error){console.error(error);list.innerHTML='<div class="empty">Erro ao carregar certificados: '+esc(firebaseMessage(error))+'</div>';}
+}
+window.printProductCertificate=async function(id){
+  if(!(await userIsAdmin(currentUser))){alert("Apenas administradores podem imprimir etiquetas.");return;}
+  let cert=latestCertificateForPrint?.id===id?latestCertificateForPrint:null;
+  try{if(!cert){const snap=await getDoc(doc(db,"productCertificates",id));if(!snap.exists()){alert("Certificado não encontrado.");return;}cert={id,...snap.data()};}}
+  catch(error){alert(firebaseMessage(error));return;}
+  if(cert.status==="revoked"){alert("Este certificado foi revogado e não deve ser colocado na peça.");return;}
+  const area=byId("certificate-print-area");
+  area.innerHTML='<div class="certificate-label"><div class="certificate-label-copy"><span class="certificate-label-brand">PRINTTECH 3D</span><strong class="certificate-label-product">'+esc(cert.productName)+'</strong><span class="certificate-label-message">'+esc(cert.message)+(cert.color?' · Cor: '+esc(cert.color):'')+'</span><small class="certificate-label-serial">'+esc(cert.serial||id)+'</small></div><div class="certificate-label-qr" id="certificate-print-qr"></div></div>';
+  certificateQr(byId("certificate-print-qr"),certificatePublicUrl(id),240);
+  await new Promise(resolve=>setTimeout(resolve,300));window.print();
+};
+window.openPublicCertificate=async function(id){location.hash="certificado="+encodeURIComponent(id);await loadPublicCertificate(id);};
+window.revokeProductCertificate=async function(id){
+  if(!(await userIsAdmin(currentUser)))return;
+  if(!confirm("Revogar este certificado? O QR continuará abrindo a página, mas mostrará que ele não é mais válido."))return;
+  try{await updateDoc(doc(db,"productCertificates",id),{status:"revoked",revokedAt:serverTimestamp(),revokedBy:currentUser.uid});await loadProductCertificates();showToast("Certificado revogado.");}catch(error){alert(firebaseMessage(error));}
+};
+async function loadPublicCertificate(id){
+  showView("certificate");const target=byId("certificate-public-content");target.innerHTML='<div class="empty">Consultando autenticidade…</div>';
+  if(!id||id.length>100){target.innerHTML='<div class="empty">Código de certificado inválido.</div>';return;}
+  try{
+    const snap=await getDoc(doc(db,"productCertificates",id));
+    if(!snap.exists()){target.innerHTML='<div class="empty">Não encontramos um certificado com este código. Confira o QR Code ou entre em contato com a PrintTech 3D.</div>';return;}
+    const d=snap.data(),active=d.status!=="revoked";
+    target.innerHTML='<div style="text-align:center"><span class="certificate-status '+(active?'':'revoked')+'">'+(active?'✓ Certificado válido':'⚠ Certificado revogado')+'</span></div><div class="certificate-public-grid"><div class="certificate-public-field"><small>Peça certificada</small><strong>'+esc(d.productName||"Peça")+'</strong></div><div class="certificate-public-field"><small>Código de autenticidade</small><strong>'+esc(d.serial||id)+'</strong></div><div class="certificate-public-field"><small>Material</small><strong>'+esc(d.material||"Não informado")+'</strong></div><div class="certificate-public-field"><small>Cor</small><strong>'+esc(d.color||"Não informada")+'</strong></div><div class="certificate-public-field"><small>Emitido para</small><strong>'+esc(d.customerName||"Cliente PrintTech 3D")+'</strong></div><div class="certificate-public-field"><small>Pedido</small><strong>'+esc(d.orderId||"Peça avulsa")+'</strong></div></div><div class="card" style="background:var(--bg-soft);box-shadow:none"><small class="muted">MENSAGEM DA PRINTTECH 3D</small><p style="margin-top:8px;font-weight:650">'+esc(d.message||"Obrigado por escolher a PrintTech 3D!")+'</p></div><p class="muted" style="font-size:12px;text-align:center;margin-top:18px">Emitido em '+esc(d.issuedAt?new Date(d.issuedAt).toLocaleDateString("pt-BR"):"data não informada")+'. Para dúvidas, fale com a equipe da PrintTech 3D.</p>';
+  }catch(error){console.error(error);target.innerHTML='<div class="empty">Não foi possível consultar o certificado. Tente novamente.</div>';}
+}
+
 function init() {
   setupVerificationInputs();
+  ["certificate-product","certificate-message","certificate-color","certificate-material"].forEach(id=>byId(id)?.addEventListener("input",refreshCertificatePreview));
+  byId("product-certificates-list")?.addEventListener("click",event=>{const b=event.target.closest("button");if(!b)return;if(b.dataset.certificatePrint)window.printProductCertificate(b.dataset.certificatePrint);if(b.dataset.certificateOpen)window.openPublicCertificate(b.dataset.certificateOpen);if(b.dataset.certificateRevoke)window.revokeProductCertificate(b.dataset.certificateRevoke);});
+  const certMatch=location.hash.match(/^#certificado=(.+)$/);if(certMatch)loadPublicCertificate(decodeURIComponent(certMatch[1]));else refreshCertificatePreview();
   loadTheme();
   applyLayoutMode();
   document.title = `${CONFIG.storeName} — Impressão 3D sob medida`;

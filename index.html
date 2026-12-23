@@ -1010,6 +1010,41 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 
 #pt-email-verify .ptv-code input.filled{border-color:rgba(53,216,120,.65);background:rgba(16,48,28,.82)}
 @keyframes ptvDigitFlip{0%{opacity:.25;transform:perspective(160px) rotateX(-75deg) translateY(5px) scale(.88)}65%{opacity:1;transform:perspective(160px) rotateX(12deg) translateY(-2px) scale(1.04)}100%{opacity:1;transform:perspective(160px) rotateX(0) translateY(0) scale(1)}}
+@keyframes ptvCubeTumble{
+  0%{opacity:.2;transform:perspective(420px) rotateX(-82deg) rotateY(38deg) rotateZ(-24deg) translateY(22px) scale(.72);filter:blur(2px)}
+  35%{opacity:1;transform:perspective(420px) rotateX(24deg) rotateY(-22deg) rotateZ(13deg) translateY(-9px) scale(1.12);filter:blur(0)}
+  62%{transform:perspective(420px) rotateX(-13deg) rotateY(12deg) rotateZ(-7deg) translateY(3px) scale(.97)}
+  82%{transform:perspective(420px) rotateX(7deg) rotateY(-5deg) rotateZ(3deg) translateY(-2px) scale(1.03)}
+  100%{opacity:1;transform:perspective(420px) rotateX(0) rotateY(0) rotateZ(0) translateY(0) scale(1);filter:blur(0)}
+}
+@keyframes ptvCodeWave{
+  0%,100%{transform:translateY(0) rotate(0)}
+  28%{transform:translateY(-5px) rotate(-1.8deg)}
+  58%{transform:translateY(3px) rotate(1.2deg)}
+}
+@keyframes ptvSuccessGlow{
+  0%{opacity:0;transform:scale(.72);filter:blur(12px)}
+  65%{opacity:1;transform:scale(1.08);filter:blur(0)}
+  100%{opacity:1;transform:scale(1);filter:blur(0)}
+}
+#pt-email-verify .ptv-code{perspective:900px;transform-style:preserve-3d}
+#pt-email-verify .ptv-code input{backface-visibility:hidden;transform-style:preserve-3d}
+#pt-email-verify .ptv-code input.ptv-roll{animation:ptvCubeTumble .82s cubic-bezier(.18,.82,.22,1) both}
+#pt-email-verify .ptv-code input:nth-child(2).ptv-roll{animation-delay:.035s}
+#pt-email-verify .ptv-code input:nth-child(3).ptv-roll{animation-delay:.07s}
+#pt-email-verify .ptv-code input:nth-child(4).ptv-roll{animation-delay:.105s}
+#pt-email-verify .ptv-code input:nth-child(5).ptv-roll{animation-delay:.14s}
+#pt-email-verify .ptv-code input:nth-child(6).ptv-roll{animation-delay:.175s}
+#pt-email-verify .ptv-code.has-motion{animation:ptvCodeWave .72s ease both}
+#pt-email-verify .ptv-card.is-success{background:radial-gradient(ellipse at 50% 58%,rgba(15,194,91,.2),transparent 57%),linear-gradient(145deg,rgba(18,39,27,.99),rgba(8,21,13,.99));box-shadow:0 28px 90px rgba(0,0,0,.42),0 0 58px rgba(25,221,105,.16),inset 0 1px 0 rgba(112,255,157,.13)}
+#pt-email-verify .ptv-card.is-success .ptv-lock:after{animation:ptvSuccessGlow .55s cubic-bezier(.16,1,.3,1) both}
+#pt-email-verify .ptv-card.is-success .ptv-code,
+#pt-email-verify .ptv-card.is-success .ptv-remember,
+#pt-email-verify .ptv-card.is-success .ptv-primary,
+#pt-email-verify .ptv-card.is-success .ptv-resend,
+#pt-email-verify .ptv-card.is-success .ptv-foot{opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s}
+@media(prefers-reduced-motion:reduce){#pt-email-verify .ptv-code input.ptv-roll,#pt-email-verify .ptv-code.has-motion{animation:none!important}}
+
 @keyframes ptvErrorShake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
 @keyframes ptvSpinner{to{transform:rotate(360deg)}}
 #pt-email-verify .ptv-code input.filled{animation:ptvDigitFlip .34s cubic-bezier(.2,.8,.2,1) both}
@@ -2413,6 +2448,9 @@ function showEmailVerification(user) {
   if (rememberCheckbox) rememberCheckbox.checked = false;
   const verificationCard = document.querySelector("#pt-email-verify .ptv-card");
   verificationCard?.classList.remove("is-verifying", "is-success", "has-error");
+  byId("ptv-title").textContent = "Confirme seu e-mail";
+  const defaultCopy = document.querySelector("#pt-email-verify .ptv-copy");
+  if (defaultCopy) defaultCopy.innerHTML = 'Enviamos um código de segurança para<br><span class="ptv-email" id="ptv-email">seu e-mail</span><br>Digite os seis números para continuar.';
   byId("pt-email-verify").classList.add("open");
   document.body.style.overflow = "hidden";
   getEmailVerificationFields().forEach(input => {
@@ -2516,7 +2554,10 @@ window.submitEmailVerification = async function () {
     emailVerificationReady = true;
     verificationCard?.classList.remove("is-verifying");
     verificationCard?.classList.add("is-success");
-    setEmailVerificationStatus("E-mail confirmado! Preparando sua conta...", true);
+    byId("ptv-title").textContent = "Verificado com sucesso";
+    const successCopy = document.querySelector("#pt-email-verify .ptv-copy");
+    if (successCopy) successCopy.textContent = "Seu e-mail foi confirmado. Sua conta está protegida.";
+    setEmailVerificationStatus("Verificado e seguro 🔒", true);
     await new Promise(resolve => setTimeout(resolve, 700));
     hideEmailVerification();
     await activateAuthenticatedUser(emailVerificationUser);
@@ -2547,6 +2588,19 @@ function setupVerificationInputs() {
     input.addEventListener("input", () => {
       input.value = input.value.replace(/\D/g, "").slice(-1);
       input.classList.toggle("filled", Boolean(input.value));
+      if (input.value) {
+        input.classList.remove("ptv-roll");
+        void input.offsetWidth;
+        input.classList.add("ptv-roll");
+        const codeRow = byId("ptv-code-fields");
+        if (codeRow && getEmailVerificationCode().length > 1) {
+          codeRow.classList.remove("has-motion");
+          void codeRow.offsetWidth;
+          codeRow.classList.add("has-motion");
+        }
+      } else {
+        input.classList.remove("ptv-roll");
+      }
       if (input.value && index < fields.length - 1) fields[index + 1].focus();
       if (getEmailVerificationCode().length === 6) {
         window.submitEmailVerification();
@@ -2565,6 +2619,11 @@ function setupVerificationInputs() {
       fields.forEach((field, i) => {
         field.value = pasted[i] || "";
         field.classList.toggle("filled", Boolean(field.value));
+        field.classList.remove("ptv-roll");
+        if (field.value) {
+          void field.offsetWidth;
+          field.classList.add("ptv-roll");
+        }
       });
       fields[Math.min(pasted.length, 5)].focus();
       if (pasted.length === 6) window.submitEmailVerification();

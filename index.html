@@ -1291,17 +1291,19 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 #pt-email-verify .ptv-code.is-merging input{
   z-index:2;
   pointer-events:none;
-  animation:ptvDigitsConverge 1.42s cubic-bezier(.18,.72,.18,1) both!important;
+  transform-origin:50% 50%;
+  animation:ptvDigitsConverge 1.72s cubic-bezier(.2,.76,.18,1) both!important;
   animation-delay:var(--ptv-delay,0ms)!important;
   will-change:transform,opacity,filter;
 }
 @keyframes ptvDigitsConverge{
-  0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
-  28%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(0) scale(.92);filter:blur(0)}
-  48%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(45deg) scale(.82);filter:blur(0)}
-  70%{opacity:.9;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(135deg) scale(.62);filter:blur(.3px)}
-  88%{opacity:.35;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(225deg) scale(.25);filter:blur(1.5px)}
-  100%{opacity:0;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(360deg) scale(0);filter:blur(3px)}
+  0%{opacity:1;transform:translate3d(0,0,0) rotateX(0) rotateY(0) rotateZ(0) scale(1);filter:blur(0);box-shadow:0 0 0 rgba(53,216,120,0)}
+  18%{opacity:1;transform:translate3d(calc(var(--ptv-gather-x)*.58),calc(var(--ptv-gather-y)*.58),0) rotateX(22deg) rotateY(-18deg) rotateZ(-12deg) scale(1.08);filter:blur(0);box-shadow:0 0 18px rgba(53,216,120,.22)}
+  38%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotateX(0) rotateY(0) rotateZ(45deg) scale(.94);filter:blur(0);box-shadow:0 0 22px rgba(53,216,120,.3)}
+  58%{opacity:1;transform:translate3d(var(--ptv-orbit2-x),var(--ptv-orbit2-y),0) rotateX(-18deg) rotateY(18deg) rotateZ(105deg) scale(.82);filter:blur(0);box-shadow:0 0 26px rgba(53,216,120,.34)}
+  76%{opacity:.92;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotateX(35deg) rotateY(-35deg) rotateZ(225deg) scale(.58);filter:blur(.25px);box-shadow:0 0 28px rgba(53,216,120,.3)}
+  91%{opacity:.38;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotateX(75deg) rotateY(35deg) rotateZ(315deg) scale(.22);filter:blur(1.4px);box-shadow:0 0 32px rgba(53,216,120,.18)}
+  100%{opacity:0;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotateX(90deg) rotateY(90deg) rotateZ(420deg) scale(0);filter:blur(3px);box-shadow:0 0 0 rgba(53,216,120,0)}
 }
 #pt-email-verify .ptv-card.is-success .ptv-lock{
   width:66px;height:66px;flex-basis:66px;margin:0 0 24px;
@@ -2548,7 +2550,11 @@ function animateVerificationDigits() {
   const rowRect = row.getBoundingClientRect();
   const centerX = rowRect.left + rowRect.width / 2;
   const centerY = rowRect.top + rowRect.height / 2;
-  const orbit = [[0,-34],[31,-17],[31,17],[0,34],[-31,17],[-31,-17]];
+  const orbit = [[0,-42],[36,-21],[36,21],[0,42],[-36,21],[-36,-21]];
+  const orbitNext = orbit.map(([x,y]) => [
+    x * Math.cos(Math.PI / 3) - y * Math.sin(Math.PI / 3),
+    x * Math.sin(Math.PI / 3) + y * Math.cos(Math.PI / 3)
+  ]);
   fields.forEach((field,index) => {
     const rect = field.getBoundingClientRect();
     const centerOffsetX = centerX - (rect.left + rect.width/2);
@@ -2557,7 +2563,9 @@ function animateVerificationDigits() {
     field.style.setProperty("--ptv-center-y", centerOffsetY + "px");
     field.style.setProperty("--ptv-gather-x", (centerOffsetX + orbit[index][0]) + "px");
     field.style.setProperty("--ptv-gather-y", (centerOffsetY + orbit[index][1]) + "px");
-    field.style.setProperty("--ptv-delay", (index * 55) + "ms");
+    field.style.setProperty("--ptv-orbit2-x", (centerOffsetX + orbitNext[index][0]) + "px");
+    field.style.setProperty("--ptv-orbit2-y", (centerOffsetY + orbitNext[index][1]) + "px");
+    field.style.setProperty("--ptv-delay", (index * 48) + "ms");
   });
   row.classList.remove("is-merging");
   void row.offsetWidth;
@@ -2570,11 +2578,13 @@ function animateVerificationDigits() {
       field.style.removeProperty("--ptv-gather-y");
       field.style.removeProperty("--ptv-center-x");
       field.style.removeProperty("--ptv-center-y");
+      field.style.removeProperty("--ptv-orbit2-x");
+      field.style.removeProperty("--ptv-orbit2-y");
       field.style.removeProperty("--ptv-delay");
     });
     verificationMergePromise = null;
     resolve();
-  }, 1420));
+  }, 1880));
   return verificationMergePromise;
 }
 
@@ -2763,7 +2773,7 @@ window.submitEmailVerification = async function () {
     const successCopy = document.querySelector("#pt-email-verify .ptv-copy");
     if (successCopy) successCopy.textContent = "Seu e-mail foi confirmado. Sua conta está protegida.";
     setEmailVerificationStatus("Verified & Secured 🔒", true);
-    await new Promise(resolve => setTimeout(resolve, 700));
+    await new Promise(resolve => setTimeout(resolve, 1050));
     hideEmailVerification();
     await activateAuthenticatedUser(emailVerificationUser);
     showToast(result.welcomeEmailSent

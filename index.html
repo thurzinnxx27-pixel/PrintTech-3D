@@ -2451,6 +2451,7 @@ function showEmailVerification(user) {
   byId("ptv-title").textContent = "Confirme seu e-mail";
   const defaultCopy = document.querySelector("#pt-email-verify .ptv-copy");
   if (defaultCopy) defaultCopy.innerHTML = 'Enviamos um código de segurança para<br><span class="ptv-email" id="ptv-email">seu e-mail</span><br>Digite os seis números para continuar.';
+  byId("ptv-email").textContent = maskVerificationEmail(user.email);
   byId("pt-email-verify").classList.add("open");
   document.body.style.overflow = "hidden";
   getEmailVerificationFields().forEach(input => {

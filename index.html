@@ -1024,6 +1024,61 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 @media(max-width:480px){#pt-email-verify{padding:14px;background:rgba(5,12,8,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}#pt-email-verify .ptv-brand{margin-bottom:14px}#pt-email-verify .ptv-card{border-radius:22px;padding:25px 18px}#pt-email-verify .ptv-code{gap:6px;margin:24px 0 15px}#pt-email-verify .ptv-code input{height:51px;border-radius:10px;font-size:22px}}
 @media(prefers-reduced-motion:reduce){#pt-email-verify *,#pt-email-verify.open{animation:none!important;transition:none!important}}
 
+
+/* Painel administrativo: abas organizadas sem sobreposição */
+#admin-dashboard > .tabs{
+  display:grid!important;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+  overflow:visible;
+  padding:5px 0 14px;
+}
+#admin-dashboard > .tabs .tab{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:54px;
+  height:auto;
+  padding:10px 9px;
+  margin:0;
+  white-space:normal!important;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  text-align:center;
+  line-height:1.25;
+  font-size:13px;
+  border:1px solid var(--border);
+  border-bottom:2px solid var(--border);
+  border-radius:11px;
+  background:var(--bg);
+}
+#admin-dashboard > .tabs .tab.active{
+  color:var(--green-dark);
+  border-color:rgba(28,185,94,.42);
+  border-bottom:2px solid var(--green);
+  background:var(--bg-soft);
+}
+#admin-dashboard > .tabs .tab:hover{
+  background:var(--bg-soft);
+}
+@media(max-width:480px){
+  #admin-dashboard > .tabs{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:7px;
+  }
+  #admin-dashboard > .tabs .tab{
+    min-height:58px;
+    padding:9px 7px;
+    font-size:12px;
+  }
+}
 </style>
 </head>
 <body>

@@ -1299,9 +1299,9 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   0%{opacity:1;transform:translate3d(0,0,0) rotate(0) scale(1);filter:blur(0)}
   28%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(0) scale(.92);filter:blur(0)}
   48%{opacity:1;transform:translate3d(var(--ptv-gather-x),var(--ptv-gather-y),0) rotate(45deg) scale(.82);filter:blur(0)}
-  70%{opacity:.9;transform:translate3d(0,0,0) rotate(135deg) scale(.62);filter:blur(.3px)}
-  88%{opacity:.35;transform:translate3d(0,0,0) rotate(225deg) scale(.25);filter:blur(1.5px)}
-  100%{opacity:0;transform:translate3d(0,0,0) rotate(360deg) scale(0);filter:blur(3px)}
+  70%{opacity:.9;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(135deg) scale(.62);filter:blur(.3px)}
+  88%{opacity:.35;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(225deg) scale(.25);filter:blur(1.5px)}
+  100%{opacity:0;transform:translate3d(var(--ptv-center-x),var(--ptv-center-y),0) rotate(360deg) scale(0);filter:blur(3px)}
 }
 #pt-email-verify .ptv-card.is-success .ptv-lock{
   width:66px;height:66px;flex-basis:66px;margin:0 0 24px;
@@ -2551,8 +2551,12 @@ function animateVerificationDigits() {
   const orbit = [[0,-34],[31,-17],[31,17],[0,34],[-31,17],[-31,-17]];
   fields.forEach((field,index) => {
     const rect = field.getBoundingClientRect();
-    field.style.setProperty("--ptv-gather-x", (centerX - (rect.left + rect.width/2) + orbit[index][0]) + "px");
-    field.style.setProperty("--ptv-gather-y", (centerY - (rect.top + rect.height/2) + orbit[index][1]) + "px");
+    const centerOffsetX = centerX - (rect.left + rect.width/2);
+    const centerOffsetY = centerY - (rect.top + rect.height/2);
+    field.style.setProperty("--ptv-center-x", centerOffsetX + "px");
+    field.style.setProperty("--ptv-center-y", centerOffsetY + "px");
+    field.style.setProperty("--ptv-gather-x", (centerOffsetX + orbit[index][0]) + "px");
+    field.style.setProperty("--ptv-gather-y", (centerOffsetY + orbit[index][1]) + "px");
     field.style.setProperty("--ptv-delay", (index * 55) + "ms");
   });
   row.classList.remove("is-merging");
@@ -2564,8 +2568,11 @@ function animateVerificationDigits() {
     fields.forEach(field => {
       field.style.removeProperty("--ptv-gather-x");
       field.style.removeProperty("--ptv-gather-y");
+      field.style.removeProperty("--ptv-center-x");
+      field.style.removeProperty("--ptv-center-y");
       field.style.removeProperty("--ptv-delay");
     });
+    verificationMergePromise = null;
     resolve();
   }, 1420));
   return verificationMergePromise;

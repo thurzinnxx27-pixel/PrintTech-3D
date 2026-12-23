@@ -2276,6 +2276,11 @@ window.maskCEP = function (input) {
 
 // Navigation and user menu
 window.showView = function (name) {
+  // Ao sair do certificado, remove somente o parâmetro de certificado da URL.
+  // Assim, atualizar a loja não reabre um certificado antigo.
+  if (name !== "certificate" && /^#certificado=/.test(window.location.hash)) {
+    window.history.replaceState(null, "", window.location.pathname + window.location.search);
+  }
   document.body.classList.add("pl-view-changing");
   window.setTimeout(() => document.body.classList.remove("pl-view-changing"), 260);
   byId("view-store").classList.toggle("hidden", name !== "store");

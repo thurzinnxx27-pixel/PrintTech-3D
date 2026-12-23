@@ -982,6 +982,8 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 }
 
 
+.account-danger-zone{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:28px;padding-top:20px;border-top:1px solid var(--border);flex-wrap:wrap}.account-danger-zone strong{display:block;color:#c94b4b;font-size:14px;font-weight:800}.account-danger-zone p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.5;max-width:360px}.account-danger-zone button{border-color:rgba(220,70,70,.42);color:#d94b4b;white-space:nowrap}.account-danger-zone button:hover{background:rgba(220,70,70,.08);border-color:#d94b4b}@media(max-width:540px){.account-danger-zone{align-items:stretch;flex-direction:column}.account-danger-zone button{width:100%}}
+
 /* PrintTech 3D — verificação de e-mail */
 #pt-email-verify{position:fixed;inset:0;z-index:99999;display:none;align-items:center;justify-content:center;padding:24px;background:rgba(5,12,8,.48);backdrop-filter:blur(9px) saturate(125%);-webkit-backdrop-filter:blur(9px) saturate(125%);color:#f7faf8;font-family:Inter,system-ui,sans-serif;overflow-y:auto}
 #pt-email-verify.open{display:flex;animation:ptVerifyFade .32s ease both}
@@ -1016,7 +1018,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 #pt-email-verify .ptv-resend button:disabled{color:#7c8b80;cursor:default}
 #pt-email-verify .ptv-status{min-height:22px;margin:13px 0 0;text-align:center;color:#ff9b9b;font-size:12px;line-height:1.5}
 #pt-email-verify .ptv-status.success{color:#82e9a6}
-#pt-email-verify .ptv-remember{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;margin:2px 0 18px;padding:13px 15px;border:1px solid rgba(121,239,163,.17);border-radius:18px;background:linear-gradient(135deg,rgba(85,223,136,.075),rgba(255,255,255,.025));color:#dce9df;text-align:left;cursor:pointer;transition:border-color .2s,background .2s,transform .2s;user-select:none}#pt-email-verify .ptv-remember:hover{border-color:rgba(121,239,163,.38);background:linear-gradient(135deg,rgba(85,223,136,.11),rgba(255,255,255,.035))}#pt-email-verify .ptv-remember:active{transform:scale(.992)}#pt-email-verify .ptv-remember input{appearance:none;-webkit-appearance:none;position:relative;width:21px;height:21px;flex:0 0 21px;margin:0;border:1.5px solid rgba(176,198,182,.52);border-radius:50%;background:rgba(4,12,7,.28);cursor:pointer;transition:background .2s,border-color .2s,box-shadow .2s}#pt-email-verify .ptv-remember input:checked{border-color:#55df88;background:#28c76f;box-shadow:0 0 0 4px rgba(85,223,136,.11)}#pt-email-verify .ptv-remember input:checked:after{content:"";position:absolute;left:6px;top:3px;width:5px;height:9px;border:solid #062111;border-width:0 2px 2px 0;transform:rotate(45deg)}#pt-email-verify .ptv-remember input:focus-visible{outline:2px solid #8bf0ad;outline-offset:4px}#pt-email-verify .ptv-remember span{display:flex;flex-direction:column;gap:4px;min-width:0}#pt-email-verify .ptv-remember strong{font-size:12px;font-weight:750;line-height:1.35}#pt-email-verify .ptv-remember small{font-size:10px;line-height:1.45;color:#91a397}#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
+#pt-email-verify .ptv-remember{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;box-sizing:border-box;margin:2px 0 20px;padding:5px 1px;border:0;border-radius:0;background:transparent;color:#dce9df;text-align:left;cursor:pointer;user-select:none}#pt-email-verify .ptv-remember-copy{display:flex;flex-direction:column;gap:4px;min-width:0}#pt-email-verify .ptv-remember strong{font-size:12px;font-weight:750;line-height:1.35}#pt-email-verify .ptv-remember small{font-size:10px;line-height:1.45;color:#91a397}#pt-email-verify .ptv-switch-wrap{position:relative;display:block;flex:0 0 46px;width:46px;height:27px}#pt-email-verify .ptv-switch-wrap input{position:absolute;inset:0;z-index:2;width:46px;height:27px;margin:0;opacity:0;cursor:pointer}#pt-email-verify .ptv-switch{position:absolute;inset:0;border:1px solid rgba(157,177,162,.35);border-radius:999px;background:rgba(116,132,120,.28);transition:background .22s,border-color .22s,box-shadow .22s}#pt-email-verify .ptv-switch:after{content:"";position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#d5ded7;box-shadow:0 1px 4px rgba(0,0,0,.28);transition:transform .22s cubic-bezier(.2,.8,.2,1),background .22s}#pt-email-verify .ptv-switch-wrap input:checked+.ptv-switch{border-color:#39d77e;background:#159d56;box-shadow:0 0 0 3px rgba(57,215,126,.1)}#pt-email-verify .ptv-switch-wrap input:checked+.ptv-switch:after{transform:translateX(19px);background:#fff}#pt-email-verify .ptv-switch-wrap input:focus-visible+.ptv-switch{outline:2px solid #8bf0ad;outline-offset:4px}#pt-email-verify .ptv-foot{margin:20px 0 0;text-align:center;color:#849389;font-size:11px;line-height:1.6}
 #pt-email-verify .ptv-back{display:block;margin:17px auto 0;border:0;background:none;color:#a2b0a6;font:650 12px Inter,system-ui,sans-serif;cursor:pointer;transition:color .2s}
 #pt-email-verify .ptv-back:hover{color:#fff}
 @media(max-width:480px){#pt-email-verify{padding:14px;background:rgba(5,12,8,.58);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}#pt-email-verify .ptv-brand{margin-bottom:14px}#pt-email-verify .ptv-card{border-radius:22px;padding:25px 18px}#pt-email-verify .ptv-code{gap:6px;margin:24px 0 15px}#pt-email-verify .ptv-code input{height:51px;border-radius:10px;font-size:22px}}
@@ -1451,6 +1453,10 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
             <button type="submit" class="btn btn-primary w-full" id="btn-save-profile" style="margin-top:20px;">Salvar Alterações</button>
             <p class="error" id="edit-profile-error"></p>
           </form>
+          <div class="account-danger-zone">
+            <div><strong>Excluir minha conta</strong><p>Apaga seu acesso e seus dados de perfil. O histórico dos pedidos será mantido pela loja.</p></div>
+            <button type="button" class="btn btn-outline" id="btn-delete-account" onclick="deleteMyAccount()">Excluir conta</button>
+          </div>
         </div>
       </section>
     </div>
@@ -1839,7 +1845,13 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <input aria-label="Dígito 5" inputmode="numeric" maxlength="1">
         <input aria-label="Dígito 6" inputmode="numeric" maxlength="1">
       </div>
-      <label class="ptv-remember"><input type="checkbox" id="ptv-remember-device"><span><strong>Lembrar deste dispositivo por 30 dias</strong><small>Não será necessário confirmar seu e-mail novamente neste dispositivo.</small></span></label>
+      <label class="ptv-remember">
+        <span class="ptv-remember-copy"><strong>Lembrar deste dispositivo</strong><small>Não pedir o código novamente por 30 dias.</small></span>
+        <span class="ptv-switch-wrap">
+          <input type="checkbox" id="ptv-remember-device" aria-label="Lembrar deste dispositivo por 30 dias">
+          <span class="ptv-switch" aria-hidden="true"></span>
+        </span>
+      </label>
       <button class="ptv-primary" id="ptv-confirm" type="button" onclick="submitEmailVerification()">Confirmar e continuar</button>
       <p class="ptv-resend"><span id="ptv-resend-label">Não recebeu?</span> <button id="ptv-resend" type="button" onclick="resendEmailVerification()" disabled>Reenviar em 60s</button></p>
       <p class="ptv-status" id="ptv-status" role="status" aria-live="polite"></p>
@@ -2320,7 +2332,9 @@ window.submitEmailVerification = async function () {
     setEmailVerificationStatus("E-mail confirmado! Preparando sua conta...", true);
     hideEmailVerification();
     await activateAuthenticatedUser(emailVerificationUser);
-    showToast("E-mail confirmado com sucesso! 💚");
+    showToast(result.welcomeEmailSent
+      ? "E-mail confirmado! Enviamos uma mensagem de boas-vindas. 💚"
+      : "E-mail confirmado com sucesso! 💚");
   } catch (error) {
     setEmailVerificationStatus(error.message || "Não foi possível confirmar o código.");
   } finally {
@@ -2605,6 +2619,73 @@ window.handleGoogleLogin = async function () {
 window.handleLogout = async function () {
   try { try { Object.keys(localStorage).filter(key => key.startsWith("pt3d_verified_")).forEach(key => localStorage.removeItem(key)); } catch (_) {} await signOut(auth); showView("store"); showToast("Você saiu da sua conta."); }
   catch (error) { showToast(firebaseMessage(error)); }
+};
+
+window.deleteMyAccount = async function () {
+  if (!currentUser || !emailVerificationReady) {
+    showToast("Entre na sua conta para solicitar a exclusão.");
+    return;
+  }
+
+  const confirmed = window.confirm(
+    "Tem certeza de que deseja excluir sua conta da PrintTech 3D? Esta ação não pode ser desfeita. Seus pedidos anteriores serão mantidos no histórico da loja."
+  );
+  if (!confirmed) return;
+
+  const typed = window.prompt('Para confirmar, digite EXCLUIR:');
+  if (String(typed || "").trim().toUpperCase() !== "EXCLUIR") {
+    showToast("Exclusão cancelada.");
+    return;
+  }
+
+  const button = byId("btn-delete-account");
+  const user = currentUser;
+  if (button) {
+    button.disabled = true;
+    button.textContent = "Excluindo...";
+  }
+
+  try {
+    const token = await user.getIdToken(true);
+    const response = await fetch(PRINTTECH_WORKER_URL + "account/delete", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({ confirmation: "EXCLUIR" })
+    });
+
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok !== true) {
+      const error = new Error(result.error || "Não foi possível excluir sua conta.");
+      error.reauthenticationRequired = result.reauthenticationRequired === true;
+      throw error;
+    }
+
+    try {
+      localStorage.removeItem("pt3d_trusted_device_" + user.uid);
+      localStorage.removeItem("pl_favs");
+      Object.keys(localStorage)
+        .filter(key => key.startsWith("pt3d_verified_"))
+        .forEach(key => localStorage.removeItem(key));
+    } catch (_) {}
+
+    await signOut(auth);
+    showView("store");
+    showToast(result.cleanupPending
+      ? "Conta excluída. Alguns registros antigos precisam de revisão pela equipe."
+      : "Sua conta foi excluída com sucesso. 💚");
+  } catch (error) {
+    showToast(error.reauthenticationRequired
+      ? "Por segurança, saia da conta e entre novamente para confirmar a exclusão."
+      : (error.message || "Não foi possível excluir sua conta."));
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = "Excluir conta";
+    }
+  }
 };
 async function ensureUserProfile(user) {
   const profileRef = doc(db, "users", user.uid);

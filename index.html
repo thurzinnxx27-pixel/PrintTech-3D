@@ -1095,6 +1095,18 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
     font-size:12px;
   }
 }
+
+.certificate-admin-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,.8fr);gap:16px;align-items:start}
+.certificate-preview-wrap{display:grid;place-items:center;min-height:240px;padding:16px;background:var(--bg-soft);border:1px dashed var(--border);border-radius:14px}
+.certificate-label{width:50mm;height:30mm;box-sizing:border-box;background:#fff;color:#111;padding:2mm;display:grid;grid-template-columns:1fr 19mm;gap:2mm;overflow:hidden;font-family:Arial,sans-serif}
+.certificate-label-copy{min-width:0;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.certificate-label-brand{font-size:7pt;font-weight:800;color:#078b3b}.certificate-label-product{font-size:8pt;font-weight:800;line-height:1.15;overflow-wrap:anywhere;max-height:9mm;overflow:hidden}.certificate-label-message{font-size:6.5pt;line-height:1.2;overflow-wrap:anywhere;max-height:7mm;overflow:hidden}.certificate-label-serial{font-size:5.5pt;color:#555}
+.certificate-label-qr{width:19mm;height:19mm;display:grid;place-items:center;align-self:center}.certificate-label-qr img,.certificate-label-qr canvas{width:19mm!important;height:19mm!important;image-rendering:pixelated}
+.certificate-list{display:grid;gap:10px;margin-top:14px}.certificate-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid var(--border);border-radius:12px;background:var(--bg)}.certificate-row-main{min-width:0;display:grid;gap:3px}.certificate-row-main strong{overflow-wrap:anywhere}.certificate-row-actions{display:flex;gap:7px;flex-wrap:wrap}
+.certificate-public-card{max-width:720px;margin:50px auto;padding:clamp(22px,5vw,42px);border:1px solid var(--border);border-radius:22px;background:var(--bg);box-shadow:var(--shadow-md)}.certificate-status{display:inline-flex;padding:6px 10px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:12px;font-weight:800}.certificate-status.revoked{background:#fff0f0;color:#b42318}.certificate-public-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:22px 0}.certificate-public-field{padding:13px;border-radius:12px;background:var(--bg-soft);min-width:0}.certificate-public-field small{display:block;color:var(--muted);font-size:11px;margin-bottom:4px}.certificate-public-field strong{overflow-wrap:anywhere}.certificate-print-only{display:none}
+@media(max-width:700px){.certificate-admin-grid{grid-template-columns:1fr}.certificate-public-grid{grid-template-columns:1fr 1fr}.certificate-row{align-items:flex-start;flex-direction:column}}
+@media print{@page{size:50mm 30mm;margin:0}html,body{width:50mm!important;height:30mm!important;margin:0!important;padding:0!important;background:#fff!important}body *{visibility:hidden!important}#certificate-print-area,#certificate-print-area *{visibility:visible!important}#certificate-print-area{display:block!important;position:fixed!important;left:0!important;top:0!important;width:50mm!important;height:30mm!important;margin:0!important;padding:0!important}#certificate-print-area .certificate-label{display:grid!important;width:50mm!important;height:30mm!important;margin:0!important;border:0!important}}
+
 </style>
 </head>
 <body>
@@ -1570,7 +1582,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <button class="tab" data-tab="promotions" onclick="switchTab('promotions')">🏷️ Promoções e cupons</button>
         <button class="tab" data-tab="printcalc" onclick="switchTab('printcalc')">🧮 Calculadora 3D</button>
         <button class="tab" data-tab="pos" onclick="switchTab('pos')">🛍️ Venda presencial</button>
-        <button class="tab" data-tab="accounts" onclick="switchTab('accounts')">👥 Contas</button>
+        <button class="tab" data-tab="accounts" onclick="switchTab(&quot;accounts&quot;)">👥 Contas</button><button class="tab" data-tab="certificates" onclick="switchTab(&quot;certificates&quot;)">🏷️ Certificados e QR</button>
       </div>
       <section id="tab-overview">
         <div class="card" style="margin-bottom:16px"><h3>Visão geral da PrintTech 3D</h3><p class="muted" style="font-size:13px">Indicadores atualizados com os dados do site.</p><div id="admin-overview-content"><div class="empty">Carregando indicadores…</div></div></div>
@@ -1765,6 +1777,21 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
             <div id="crm-requests-list" class="crm-list"><div class="empty">Carregando…</div></div></div>
         </div>
       </section>
+
+<section id="tab-certificates" class="hidden"><div class="card">
+<div class="admin-head" style="align-items:center;gap:12px;flex-wrap:wrap"><div><h3>🏷️ Certificados digitais e etiquetas</h3><p class="muted" style="font-size:13px">Emita um QR Code exclusivo por peça, com consulta pública de autenticidade e mensagem personalizada.</p></div><button class="btn btn-outline" type="button" onclick="loadProductCertificates()">↻ Atualizar</button></div>
+<div class="certificate-admin-grid">
+<form id="certificate-form" class="card" style="box-shadow:none;background:var(--bg-soft)" onsubmit="createProductCertificate(event)">
+<h4>Emitir novo certificado</h4><label class="field"><span>Pedido concluído (opcional)</span><select id="certificate-order"><option value="">Sem vínculo com pedido</option></select></label>
+<label class="field"><span>Nome da peça / produto *</span><input id="certificate-product" required maxlength="100" placeholder="Ex.: Suporte de headphone"></label>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px"><label class="field"><span>Material</span><input id="certificate-material" maxlength="40" value="PLA"></label><label class="field"><span>Cor</span><input id="certificate-color" maxlength="40" placeholder="Ex.: Preto"></label></div>
+<label class="field"><span>Nome do cliente (opcional)</span><input id="certificate-customer" maxlength="80"></label>
+<label class="field"><span>Mensagem personalizada *</span><textarea id="certificate-message" required maxlength="160" rows="3" placeholder="Obrigado por escolher a PrintTech 3D! Feito especialmente para você."></textarea><small class="muted">Até 160 caracteres. A mensagem também será impressa na etiqueta.</small></label>
+<button class="btn btn-primary w-full" type="submit" id="certificate-create-btn">Criar certificado e QR Code</button><p class="muted" id="certificate-form-status" style="font-size:12px;margin-top:10px"></p>
+</form>
+<div><h4>Prévia da etiqueta · 50 × 30 mm</h4><div class="certificate-preview-wrap"><div id="certificate-label-preview" class="certificate-label"><div class="certificate-label-copy"><span class="certificate-label-brand">PRINTTECH 3D</span><strong class="certificate-label-product">Sua peça personalizada</strong><span class="certificate-label-message">Sua mensagem especial aparecerá aqui.</span><small class="certificate-label-serial">CERTIFICADO DIGITAL</small></div><div class="certificate-label-qr" id="certificate-preview-qr"></div></div></div><p class="muted" style="font-size:11px;margin-top:10px">A impressão abre a janela do navegador. Selecione sua Epson; o site não consegue detectar de forma universal se qualquer impressora está conectada.</p></div>
+</div><h4 style="margin-top:22px">Certificados emitidos</h4><div id="product-certificates-list" class="certificate-list"><div class="empty">Abra esta aba para carregar os certificados.</div></div>
+</div></section>
       <section id="tab-accounts" class="hidden">
         <div class="card">
           <div class="admin-head" style="align-items:center;gap:12px;flex-wrap:wrap">
@@ -1790,6 +1817,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   </div>
 </main>
 
+<main id="view-certificate" class="hidden"><div class="container"><div class="certificate-public-card"><button type="button" class="btn btn-ghost btn-sm" onclick="showView(&quot;store&quot;)">← Voltar para a loja</button><div style="text-align:center;margin:22px 0"><p class="muted" style="font-size:11px;font-weight:800;letter-spacing:1.5px">PRINTTECH 3D · AUTENTICIDADE</p><h1>Certificado digital</h1><p class="muted">Consulte os dados e a autenticidade desta peça.</p></div><div id="certificate-public-content"><div class="empty">Carregando certificado…</div></div></div></div></main><div id="certificate-print-area" class="certificate-print-only"></div>
 <footer class="pl-footer">
   <div class="container">
     <div class="pl-footer-inner">
@@ -1954,6 +1982,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   </div>
 </div>
 
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script type="module">
 // Evita que o navegador restaure uma posição de rolagem incorreta ao atualizar a página.
 const navigationEntry = performance.getEntriesByType("navigation")[0];
@@ -2226,6 +2255,7 @@ window.showView = function (name) {
   byId("view-store").classList.toggle("hidden", name !== "store");
   byId("view-account").classList.toggle("hidden", name !== "account");
   byId("view-admin").classList.toggle("hidden", name !== "admin");
+  byId("view-certificate").classList.toggle("hidden", name !== "certificate");
   closeCart();
   window.scrollTo({ top: 0, behavior: "instant" });
   if (name === "admin") checkAdminAuth();
@@ -4372,8 +4402,9 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
   if (name === "accounts") loadAdminAccounts();
+  if (name === "certificates") loadProductCertificates();
   if (name === "reports") renderSalesReport();
   if (name === "printcalc") renderPrintCalculator();
   if (name === "promotions") { renderPromotionCoupons(); loadPromotionContacts(); }

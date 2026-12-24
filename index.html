@@ -1802,6 +1802,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       <div class="tabs">
         <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📈 Visão geral</button>
         <button class="tab" data-tab="orders" onclick="switchTab('orders')">Pedidos</button>
+        <button class="tab" data-tab="quotes" onclick="switchTab('quotes')">✉️ Orçamentos</button>
         <button class="tab" data-tab="products" onclick="switchTab('products')">Produtos</button>
         <button class="tab" data-tab="kits" onclick="switchTab('kits')">🎁 Fazer um kit</button>
         <button class="tab" data-tab="reports" onclick="switchTab('reports')">📊 Relatórios</button>
@@ -1816,6 +1817,67 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       <section id="tab-orders" class="hidden">
         <div class="filters"><select id="order-filter" onchange="renderAdminOrders()"><option value="all">Todos os pedidos</option><option value="novo">Novos</option><option value="producao">Em produção</option><option value="enviado">Enviados</option><option value="concluido">Concluídos</option></select></div>
         <div id="orders-list"></div>
+      </section>
+
+      <section id="tab-quotes" class="hidden">
+        <div class="card" style="max-width:1100px;margin:0 auto 18px">
+          <div class="admin-head"><div><h3>✉️ Criar orçamento</h3><p class="muted" style="font-size:13px">Misture produtos da loja e itens personalizados em uma única proposta enviada por e-mail.</p></div></div>
+          <div class="admin-grid">
+            <div class="card" style="box-shadow:none;background:var(--bg-soft)">
+              <h4>1. Dados do cliente</h4>
+              <label class="field"><span>Nome *</span><input id="quote-customer-name" maxlength="100" placeholder="Nome do cliente"></label>
+              <label class="field"><span>E-mail para envio *</span><input id="quote-customer-email" type="email" maxlength="254" placeholder="cliente@email.com"></label>
+              <label class="field"><span>Telefone / WhatsApp</span><input id="quote-customer-phone" maxlength="30" placeholder="(00) 00000-0000"></label>
+              <input id="quote-customer-uid" type="hidden">
+              <button type="button" class="btn btn-outline" onclick="linkQuoteAccountByEmail()">Vincular conta pelo e-mail</button>
+              <p class="muted" id="quote-account-status" style="font-size:12px;margin-top:8px">A conta é opcional. Quando encontrada, o pedido aprovado também aparecerá em Meus Pedidos.</p>
+            </div>
+            <div class="card" style="box-shadow:none;background:var(--bg-soft)">
+              <h4>2. Adicionar produto da loja</h4>
+              <label class="field"><span>Produto</span><select id="quote-product-select"><option value="">Selecione um produto</option></select></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <label class="field"><span>Quantidade</span><input id="quote-product-qty" type="number" min="1" max="99" value="1"></label>
+                <label class="field"><span>Preço unitário (R$)</span><input id="quote-product-price" type="number" min="0" step="0.01" placeholder="0,00"></label>
+              </div>
+              <label class="field"><span>Cor / variação</span><input id="quote-product-color" maxlength="80" placeholder="Opcional"></label>
+              <button type="button" class="btn btn-outline" onclick="addQuoteProduct()">＋ Adicionar produto</button>
+              <div style="height:1px;background:var(--border);margin:18px 0"></div>
+              <h4>Item personalizado ou avulso</h4>
+              <label class="field"><span>Nome do item *</span><input id="quote-custom-name" maxlength="120" placeholder="Ex.: Suporte personalizado"></label>
+              <label class="field"><span>Descrição / especificações</span><textarea id="quote-custom-description" maxlength="500" placeholder="Detalhes do que será produzido"></textarea></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+                <label class="field"><span>Quantidade</span><input id="quote-custom-qty" type="number" min="1" max="99" value="1"></label>
+                <label class="field"><span>Preço unitário (R$)</span><input id="quote-custom-price" type="number" min="0" step="0.01" placeholder="0,00"></label>
+              </div>
+              <label class="field"><span>Cor / variação</span><input id="quote-custom-color" maxlength="80" placeholder="Opcional"></label>
+              <button type="button" class="btn btn-outline" onclick="addQuoteCustomItem()">＋ Adicionar item personalizado</button>
+            </div>
+          </div>
+          <div style="margin-top:18px">
+            <h4>3. Itens do orçamento</h4>
+            <div id="admin-quote-items"><div class="empty">Adicione produtos ou itens personalizados acima.</div></div>
+          </div>
+          <div class="admin-grid" style="margin-top:16px">
+            <div>
+              <label class="field"><span>Desconto total (R$)</span><input id="quote-discount" type="number" min="0" step="0.01" value="0" oninput="renderQuoteItems()"></label>
+              <label class="field"><span>Frete (R$) — deixe vazio para combinar depois</span><input id="quote-shipping" type="number" min="0" step="0.01" placeholder="A combinar" oninput="renderQuoteItems()"></label>
+              <label class="field"><span>Prazo estimado de produção</span><input id="quote-production-time" maxlength="120" placeholder="Ex.: 5 a 7 dias úteis"></label>
+            </div>
+            <div>
+              <label class="field"><span>Validade do orçamento</span><select id="quote-validity"><option value="3">3 dias</option><option value="5">5 dias</option><option value="7" selected>7 dias</option><option value="10">10 dias</option><option value="15">15 dias</option><option value="30">30 dias</option></select></label>
+              <label class="field"><span>Observações para o cliente</span><textarea id="quote-notes" maxlength="1500" placeholder="Informações importantes, acabamento, condições..."></textarea></label>
+            </div>
+          </div>
+          <div id="quote-total-preview" class="card" style="box-shadow:none;background:var(--bg-soft);margin-top:8px">Adicione itens para calcular o orçamento.</div>
+          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">
+            <button type="button" class="btn btn-primary" id="quote-send-btn" onclick="sendAdminQuote()">Enviar orçamento por e-mail</button>
+            <span id="quote-create-status" class="muted" style="font-size:13px;align-self:center"></span>
+          </div>
+        </div>
+        <div class="card" style="max-width:1100px;margin:0 auto">
+          <div class="admin-head"><div><h3>Orçamentos enviados</h3><p class="muted" style="font-size:13px">Acompanhe propostas, aprovações e solicitações de alteração.</p></div><button class="btn btn-outline btn-sm" onclick="loadAdminQuotes()">Atualizar</button></div>
+          <div id="admin-quotes-list"><div class="empty">Carregue esta aba para consultar os orçamentos.</div></div>
+        </div>
       </section>
       <section id="tab-products" class="hidden">
         <div class="admin-grid">
@@ -4803,7 +4865,8 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  if (name === "quotes") { renderQuoteProductOptions(); loadAdminQuotes(); }
   if (name === "accounts") loadAdminAccounts();
   if (name === "certificates") loadProductCertificates();
   if (name === "reports") renderSalesReport();
@@ -6181,7 +6244,214 @@ async function loadPublicCertificate(id){
   }catch(error){console.error(error);target.innerHTML='<div class="empty">Não foi possível consultar o certificado. Tente novamente.</div>';}
 }
 
+
+let adminQuoteItems = [];
+let publicQuoteContext = null;
+
+async function requestQuoteApi(path, payload = {}, admin = true) {
+  const headers = { "Content-Type": "application/json" };
+  if (admin) {
+    if (!currentUser || !emailVerificationReady || !(await userIsAdmin(currentUser))) {
+      throw new Error("Acesso restrito ao administrador. Entre novamente e confirme seu e-mail.");
+    }
+    headers.Authorization = "Bearer " + await currentUser.getIdToken(true);
+  }
+  const response = await fetch(PRINTTECH_WORKER_URL + path, { method: "POST", headers, body: JSON.stringify(payload) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok !== true) throw new Error(result.error || "Não foi possível concluir a operação.");
+  return result;
+}
+
+window.linkQuoteAccountByEmail = async function () {
+  const email = byId("quote-customer-email").value.trim().toLowerCase();
+  const status = byId("quote-account-status");
+  if (!email) { status.textContent = "Informe o e-mail do cliente primeiro."; return; }
+  status.textContent = "Procurando conta...";
+  try {
+    const snap = await getDocs(query(collection(db, "users"), where("email", "==", email)));
+    if (!snap.empty) {
+      const profile = snap.docs[0].data();
+      byId("quote-customer-uid").value = snap.docs[0].id;
+      if (!byId("quote-customer-name").value.trim() && profile.name) byId("quote-customer-name").value = profile.name;
+      if (!byId("quote-customer-phone").value.trim() && profile.phone) byId("quote-customer-phone").value = profile.phone;
+      status.textContent = "Conta vinculada. Após a aprovação, o pedido aparecerá em Meus Pedidos.";
+    } else {
+      byId("quote-customer-uid").value = "";
+      status.textContent = "Nenhuma conta encontrada com esse e-mail. O orçamento será enviado como proposta para visitante.";
+    }
+  } catch (error) { status.textContent = "Não foi possível pesquisar a conta: " + firebaseMessage(error); }
+};
+
+window.addQuoteProduct = function () {
+  const id = byId("quote-product-select").value;
+  const product = products.find(item => item.id === id);
+  if (!product) { showToast("Selecione um produto da loja."); return; }
+  const quantity = Math.floor(Number(byId("quote-product-qty").value) || 0);
+  const price = Number(byId("quote-product-price").value === "" ? product.price : byId("quote-product-price").value);
+  if (quantity < 1 || quantity > 99 || !Number.isFinite(price) || price < 0) { showToast("Confira a quantidade e o preço do produto."); return; }
+  adminQuoteItems.push({ productId: product.id, name: String(product.name || "Produto").slice(0,120), description: String(product.description || "").slice(0,500), color: byId("quote-product-color").value.trim(), quantity, unitPrice: Math.round(price*100)/100, isCustom: false });
+  byId("quote-product-qty").value = "1"; byId("quote-product-price").value = ""; byId("quote-product-color").value = "";
+  renderQuoteItems();
+};
+
+window.addQuoteCustomItem = function () {
+  const name = byId("quote-custom-name").value.trim();
+  const quantity = Math.floor(Number(byId("quote-custom-qty").value) || 0);
+  const raw = byId("quote-custom-price").value;
+  const price = Number(raw);
+  if (!name || raw === "" || !Number.isFinite(price) || price < 0 || quantity < 1 || quantity > 99) { showToast("Preencha nome, quantidade e preço do item personalizado."); return; }
+  adminQuoteItems.push({ productId: "", name: name.slice(0,120), description: byId("quote-custom-description").value.trim().slice(0,500), color: byId("quote-custom-color").value.trim(), quantity, unitPrice: Math.round(price*100)/100, isCustom: true });
+  ["quote-custom-name","quote-custom-description","quote-custom-price","quote-custom-color"].forEach(id => byId(id).value = "");
+  byId("quote-custom-qty").value = "1"; renderQuoteItems();
+};
+
+window.updateQuoteItem = function (index, field, value) {
+  const item = adminQuoteItems[index]; if (!item) return;
+  const number = Number(value);
+  if (field === "quantity" && Number.isInteger(number) && number >= 1 && number <= 99) item.quantity = number;
+  else if (field === "unitPrice" && Number.isFinite(number) && number >= 0) item.unitPrice = Math.round(number*100)/100;
+  renderQuoteItems();
+};
+window.removeQuoteItem = function (index) { adminQuoteItems.splice(index,1); renderQuoteItems(); };
+
+function renderQuoteItems() {
+  const box = byId("admin-quote-items"); if (!box) return;
+  if (!adminQuoteItems.length) { box.innerHTML = '<div class="empty">Adicione produtos ou itens personalizados acima.</div>'; byId("quote-total-preview").textContent = "Adicione itens para calcular o orçamento."; return; }
+  const subtotal = adminQuoteItems.reduce((sum,item)=>sum+item.quantity*item.unitPrice,0);
+  const discount = Math.max(0,Number(byId("quote-discount")?.value)||0);
+  const rawShipping = byId("quote-shipping")?.value ?? "";
+  const shipping = rawShipping === "" ? null : Math.max(0,Number(rawShipping)||0);
+  const amount = Math.max(0,subtotal-discount);
+  const total = shipping === null ? null : amount+shipping;
+  box.innerHTML = adminQuoteItems.map((item,index)=> {
+    const line = item.quantity*item.unitPrice;
+    return '<article class="crm-item" style="margin:8px 0"><div class="crm-item-head"><strong>'+esc(item.name)+' <small>· '+(item.isCustom?'Personalizado':'Produto da loja')+'</small></strong><button type="button" class="btn btn-outline btn-sm btn-danger" onclick="removeQuoteItem('+index+')">Remover</button></div>'+
+      (item.description?'<div class="crm-muted">'+esc(item.description)+'</div>':'')+
+      '<div class="crm-muted">'+(item.color?'Cor: '+esc(item.color)+' · ':'')+'Valor parcial: '+fmt(line)+'</div>'+
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px"><label class="field"><span>Quantidade</span><input type="number" min="1" max="99" value="'+item.quantity+'" onchange="updateQuoteItem('+index+',\'quantity\',this.value)"></label><label class="field"><span>Preço unitário (R$)</span><input type="number" min="0" step="0.01" value="'+item.unitPrice.toFixed(2)+'" onchange="updateQuoteItem('+index+',\'unitPrice\',this.value)"></label></div></article>';
+  }).join("");
+  byId("quote-total-preview").innerHTML = '<div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>'+fmt(subtotal)+'</strong></div>'+
+    '<div style="display:flex;justify-content:space-between"><span>Desconto</span><strong>− '+fmt(discount)+'</strong></div>'+
+    '<div style="display:flex;justify-content:space-between"><span>Produtos</span><strong>'+fmt(amount)+'</strong></div>'+
+    '<div style="display:flex;justify-content:space-between"><span>Frete</span><strong>'+(shipping===null?'A combinar':fmt(shipping))+'</strong></div>'+
+    '<div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;margin-top:8px;font-size:18px"><strong>Total</strong><strong style="color:var(--green-dark)">'+(total===null?'A combinar após o frete':fmt(total))+'</strong></div>';
+}
+
+function renderQuoteProductOptions() {
+  const select = byId("quote-product-select"); if (!select) return;
+  const selected = select.value;
+  select.innerHTML = '<option value="">Selecione um produto</option>' + products.filter(p=>p.soldOut!==true).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+fmt(p.price)+'</option>').join("");
+  if (products.some(p=>p.id===selected)) select.value=selected;
+  select.onchange=()=>{const product=products.find(p=>p.id===select.value);byId("quote-product-price").value=product&&Number.isFinite(Number(product.price))?Number(product.price).toFixed(2):"";};
+}
+
+window.sendAdminQuote = async function () {
+  const button=byId("quote-send-btn"),status=byId("quote-create-status");
+  const name=byId("quote-customer-name").value.trim(),email=byId("quote-customer-email").value.trim();
+  if(!name||!email||! /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)){status.textContent="Informe o nome e um e-mail válido do cliente.";return;}
+  if(!adminQuoteItems.length){status.textContent="Adicione pelo menos um item.";return;}
+  const discountAmount=Math.max(0,Number(byId("quote-discount").value)||0);
+  const shippingRaw=byId("quote-shipping").value;
+  const shippingFee=shippingRaw===""?null:Number(shippingRaw);
+  const subtotal=adminQuoteItems.reduce((sum,item)=>sum+item.quantity*item.unitPrice,0);
+  if(discountAmount>subtotal||(shippingFee!==null&&(!Number.isFinite(shippingFee)||shippingFee<0))){status.textContent="Confira o desconto e o frete informados.";return;}
+  button.disabled=true;button.textContent="Salvando e enviando...";status.textContent="Enviando proposta para o cliente...";
+  try{
+    const result=await requestQuoteApi("quotes/create",{
+      customer:{name,email,phone:byId("quote-customer-phone").value.trim(),uid:byId("quote-customer-uid").value.trim()},
+      items:adminQuoteItems,discountAmount,shippingFee,
+      productionTime:byId("quote-production-time").value.trim(),
+      validityDays:Number(byId("quote-validity").value)||7,
+      notes:byId("quote-notes").value.trim()
+    });
+    status.textContent="Orçamento "+result.quoteId+" enviado para "+(result.customerEmail||email)+".";
+    showToast("Orçamento enviado por e-mail!");
+    adminQuoteItems=[];
+    ["quote-customer-name","quote-customer-email","quote-customer-phone","quote-customer-uid","quote-product-color","quote-custom-name","quote-custom-description","quote-custom-price","quote-custom-color","quote-discount","quote-shipping","quote-production-time","quote-notes"].forEach(id=>{const el=byId(id);if(el)el.value="";});
+    byId("quote-product-qty").value="1";byId("quote-custom-qty").value="1";byId("quote-validity").value="7";
+    byId("quote-account-status").textContent="A conta é opcional. Quando encontrada, o pedido aprovado também aparecerá em Meus Pedidos.";
+    renderQuoteItems();await loadAdminQuotes();
+  }catch(error){status.textContent=error.message||"Não foi possível enviar o orçamento.";}
+  finally{button.disabled=false;button.textContent="Enviar orçamento por e-mail";}
+};
+
+window.loadAdminQuotes = async function () {
+  const box=byId("admin-quotes-list");if(!box)return;
+  box.innerHTML='<div class="empty">Carregando orçamentos...</div>';
+  try{
+    const result=await requestQuoteApi("quotes/list",{});
+    const labels={sending:"Preparando envio",sent:"Enviado",viewed:"Visualizado",changes_requested:"Alterações solicitadas",approved:"Aprovado · pedido criado",email_error:"Falha no envio"};
+    if(!result.quotes.length){box.innerHTML='<div class="empty">Nenhum orçamento criado ainda.</div>';return;}
+    box.innerHTML=result.quotes.map(q=>{
+      const date=q.createdAt?new Date(q.createdAt).toLocaleString("pt-BR"):"—";
+      const total=q.total===null||q.total===undefined?fmt(q.amountBeforeShipping)+" + frete a combinar":fmt(q.total);
+      return '<article class="crm-item" style="margin:9px 0"><div class="crm-item-head"><strong>'+esc(q.customer?.name||"Cliente")+' · '+esc(q.quoteId||q.id)+'</strong><span class="badge">'+esc(labels[q.status]||q.status||"—")+'</span></div>'+
+        '<div class="crm-muted">'+esc(q.customer?.email||"")+(q.customer?.phone?' · '+esc(q.customer.phone):'')+'</div>'+
+        '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span class="crm-muted">'+date+' · '+(q.items||[]).length+' item(ns)</span><strong>'+total+'</strong></div>'+
+        (q.convertedOrderId?'<p class="crm-muted">Pedido gerado: '+esc(q.convertedOrderId)+'</p>':'')+
+        (q.changeRequest?'<p style="font-size:13px;margin-top:8px"><strong>Alterações solicitadas:</strong> '+esc(q.changeRequest)+'</p>':'')+
+        (q.emailError?'<p style="font-size:13px;color:var(--danger)">'+esc(q.emailError)+'</p>':'')+'</article>';
+    }).join("");
+  }catch(error){box.innerHTML='<div class="empty">'+esc(error.message||"Não foi possível carregar os orçamentos.")+'</div>';}
+};
+
+async function publicQuoteRequest(path,payload){return requestQuoteApi(path,payload,false);}
+function showPublicQuoteModal(){
+  let modal=byId("printtech-public-quote");
+  if(!modal){modal=document.createElement("div");modal.id="printtech-public-quote";modal.style.cssText="position:fixed;inset:0;z-index:100000;background:rgba(5,15,9,.76);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto";document.body.appendChild(modal);}
+  return modal;
+}
+async function initPublicQuotePage(){
+  const params=new URLSearchParams(location.search),quoteId=params.get("orcamento"),token=params.get("token");
+  if(!quoteId||!token)return;
+  const modal=showPublicQuoteModal();
+  modal.innerHTML='<div class="card" style="width:min(680px,100%);max-height:90vh;overflow:auto"><div class="empty">Carregando seu orçamento com segurança...</div></div>';
+  try{
+    const result=await publicQuoteRequest("quotes/view",{quoteId,token});
+    publicQuoteContext={quoteId,token,quote:result.quote};
+    const q=result.quote;
+    const rows=(q.items||[]).map(item=>'<div style="display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid var(--border)"><div><strong>'+esc(item.name)+'</strong><div class="muted" style="font-size:12px">'+(Number(item.quantity)||1)+' × '+fmt(item.unitPrice)+(item.color?' · '+esc(item.color):'')+'</div>'+(item.description?'<div class="muted" style="font-size:12px">'+esc(item.description)+'</div>':'')+'</div><strong>'+fmt(item.lineTotal)+'</strong></div>').join("");
+    const ship=q.shippingFee===null||q.shippingFee===undefined?"A combinar":fmt(q.shippingFee);
+    const total=q.total===null||q.total===undefined?fmt(q.amountBeforeShipping)+" + frete a combinar":fmt(q.total);
+    const expiry=q.validUntil?new Date(q.validUntil).toLocaleDateString("pt-BR"):"—";
+    const approved=q.status==="approved";
+    modal.innerHTML='<div class="card" style="width:min(680px,100%);max-height:90vh;overflow:auto;padding:24px"><div style="font-size:11px;letter-spacing:2px;color:var(--green-dark);font-weight:800">PRINTTECH 3D</div><h2 style="margin:7px 0">Orçamento '+esc(q.quoteId||quoteId)+'</h2><p class="muted" style="font-size:13px">'+(approved?"Este orçamento já foi aprovado.":"Confira os itens e escolha como deseja responder.")+'</p><p>Olá, <strong>'+esc(q.customer?.name||"cliente")+'</strong>.</p><div style="margin:12px 0">'+rows+'</div>'+
+      '<div style="display:grid;gap:7px;margin-top:12px;font-size:14px"><div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong>'+fmt(q.subtotal)+'</strong></div><div style="display:flex;justify-content:space-between"><span>Desconto</span><strong>− '+fmt(q.discountAmount)+'</strong></div><div style="display:flex;justify-content:space-between"><span>Frete</span><strong>'+ship+'</strong></div><div style="display:flex;justify-content:space-between;border-top:1px solid var(--border);padding-top:10px;font-size:19px"><strong>Total</strong><strong style="color:var(--green-dark)">'+total+'</strong></div></div>'+
+      (q.productionTime?'<p class="muted" style="margin-top:14px">Prazo estimado: '+esc(q.productionTime)+'</p>':'')+
+      (q.notes?'<p style="margin-top:10px;font-size:13px">'+esc(q.notes)+'</p>':'')+
+      '<p class="muted" style="font-size:12px;margin-top:14px">Válido até '+expiry+'.</p>'+
+      (approved?'<div class="card" style="background:var(--green-soft);box-shadow:none;margin-top:15px"><strong>Orçamento aprovado!</strong><p style="margin-top:5px">Pedido: '+esc(q.convertedOrderId||"gerado")+'</p></div>':
+      (q.status==="changes_requested"?'<p class="muted" style="font-size:13px">Sua solicitação anterior foi enviada. Você pode enviar uma nova observação.</p>':'')+
+      '<label class="field" style="margin-top:14px"><span>Deseja solicitar alguma alteração? (opcional)</span><textarea id="public-quote-change-message" maxlength="1200" placeholder="Descreva o que gostaria de alterar."></textarea></label><div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:14px"><button class="btn btn-primary" id="public-quote-approve">Aprovar orçamento</button><button class="btn btn-outline" id="public-quote-changes">Solicitar alterações</button></div>')+
+      '<p id="public-quote-response-status" class="muted" style="margin-top:12px;font-size:13px"></p></div>';
+    byId("public-quote-approve")?.addEventListener("click",()=>answerPublicQuote("approve"));
+    byId("public-quote-changes")?.addEventListener("click",()=>answerPublicQuote("request_changes"));
+  }catch(error){modal.innerHTML='<div class="card" style="width:min(600px,100%);padding:24px"><h2>Orçamento indisponível</h2><p class="muted">'+esc(error.message||"Não foi possível abrir o orçamento.")+'</p></div>';}
+}
+
+window.answerPublicQuote=async function(decision){
+  if(!publicQuoteContext)return;
+  const status=byId("public-quote-response-status"),approve=byId("public-quote-approve"),changes=byId("public-quote-changes");
+  if(decision==="approve"&&!confirm("Confirma a aprovação deste orçamento?"))return;
+  const message=byId("public-quote-change-message")?.value.trim()||"";
+  if(decision==="request_changes"&&!message){status.textContent="Descreva a alteração que você gostaria de solicitar.";return;}
+  if(approve)approve.disabled=true;if(changes)changes.disabled=true;status.textContent="Registrando sua resposta...";
+  try{
+    const result=await publicQuoteRequest("quotes/respond",{quoteId:publicQuoteContext.quoteId,token:publicQuoteContext.token,decision,message});
+    if(decision==="approve"){
+      status.textContent="Orçamento aprovado! Seu pedido foi criado: "+result.orderId;
+      const wrapper=byId("public-quote-approve")?.parentElement;
+      if(wrapper)wrapper.innerHTML='<strong style="color:var(--green-dark)">Orçamento aprovado · Pedido '+esc(result.orderId||"")+'</strong>';
+    }else{
+      status.textContent="Solicitação de alterações enviada à PrintTech 3D.";
+      if(changes)changes.textContent="Solicitação enviada";
+      if(approve)approve.disabled=false;
+    }
+  }catch(error){status.textContent=error.message||"Não foi possível registrar sua resposta.";if(approve)approve.disabled=false;if(changes)changes.disabled=false;}
+};
+
 function init() {
+  initPublicQuotePage();
   setupVerificationInputs();
   const certificateForm=byId("certificate-form");
   certificateForm?.addEventListener("submit",createProductCertificate);

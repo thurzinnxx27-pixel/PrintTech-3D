@@ -6481,8 +6481,11 @@ window.loadAdminQuotes = async function () {
         (q.convertedOrderId?'<p class="crm-muted">Pedido gerado: '+esc(q.convertedOrderId)+'</p>':'')+
         (q.changeRequest?'<p style="font-size:13px;margin-top:8px"><strong>Alterações solicitadas:</strong> '+esc(q.changeRequest)+'</p>':'')+
         (q.emailError?'<p style="font-size:13px;color:var(--danger)">'+esc(q.emailError)+'</p>':'')+
-        '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-outline btn-sm" id="delete-quote-'+esc(id)+'" style="color:var(--danger);border-color:var(--danger)" onclick="deleteAdminQuote(\\''+esc(id)+'\\',\\''+esc(customerName).replace(/'/g,"&#39;")+'\\')">Excluir orçamento</button></div></article>';
+        '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-outline btn-sm" data-delete-quote="'+esc(id)+'" style="color:var(--danger);border-color:var(--danger)">Excluir orçamento</button></div></article>';
     }).join("");
+    box.querySelectorAll("[data-delete-quote]").forEach(button=>{
+      button.addEventListener("click",()=>window.deleteAdminQuote(button.dataset.deleteQuote));
+    });
   }catch(error){box.innerHTML='<div class="empty">'+esc(error.message||"Não foi possível carregar os orçamentos.")+'</div>';}
 };
 

@@ -4789,7 +4789,7 @@ function subscribeProducts() {
   if (unsubProducts) unsubProducts();
   unsubProducts = onSnapshot(collection(db, "products"), snapshot => {
     products = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    renderCategories(); renderProducts(); renderProductSearchSuggestions(productSearchTerm); renderDiscoverySections(); checkPromotionAlerts(); openProductFromSharedLink(); renderFavorites(); renderRecentlyViewed(true); renderAdminProducts(); renderKitProductPicker(); renderCart(); renderStats(); renderSalesReport(); renderAdminOverview();
+    renderCategories(); renderProducts(); renderProductSearchSuggestions(productSearchTerm); renderDiscoverySections(); checkPromotionAlerts(); openProductFromSharedLink(); renderFavorites(); renderRecentlyViewed(true); renderAdminProducts(); renderKitProductPicker(); renderCart(); renderStats(); renderSalesReport(); renderAdminOverview(); renderQuoteProductOptions();
   }, error => {
     console.error("Erro ao carregar produtos:", error);
     showToast("Não foi possível carregar os produtos.");

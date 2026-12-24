@@ -6447,6 +6447,22 @@ window.sendAdminQuote = async function () {
   finally{button.disabled=false;button.textContent="Enviar orçamento por e-mail";}
 };
 
+window.deleteAdminQuote = async function(quoteId, customerName) {
+  const id=String(quoteId||"").trim();
+  if(!/^ORC-[A-F0-9]{24}$/.test(id)){showToast("Identificador de orçamento inválido.");return;}
+  if(!confirm("Tem certeza de que deseja excluir o orçamento "+id+" de "+(customerName||"este cliente")+"?\\n\\nEssa ação não pode ser desfeita. Se já houver um pedido aprovado, o pedido continuará no histórico."))return;
+  const button=byId("delete-quote-"+id);
+  if(button){button.disabled=true;button.textContent="Excluindo...";}
+  try{
+    await requestQuoteApi("quotes/delete",{quoteId:id,confirmation:"EXCLUIR"});
+    showToast("Orçamento excluído.");
+    await loadAdminQuotes();
+  }catch(error){
+    if(button){button.disabled=false;button.textContent="Excluir orçamento";}
+    showToast(error.message||"Não foi possível excluir o orçamento.");
+  }
+};
+
 window.loadAdminQuotes = async function () {
   const box=byId("admin-quotes-list");if(!box)return;
   box.innerHTML='<div class="empty">Carregando orçamentos...</div>';
@@ -6455,14 +6471,17 @@ window.loadAdminQuotes = async function () {
     const labels={sending:"Preparando envio",sent:"Enviado",viewed:"Visualizado",changes_requested:"Alterações solicitadas",approved:"Aprovado · pedido criado",email_error:"Falha no envio"};
     if(!result.quotes.length){box.innerHTML='<div class="empty">Nenhum orçamento criado ainda.</div>';return;}
     box.innerHTML=result.quotes.map(q=>{
+      const id=String(q.quoteId||q.id||"");
+      const customerName=String(q.customer?.name||"Cliente");
       const date=q.createdAt?new Date(q.createdAt).toLocaleString("pt-BR"):"—";
       const total=q.total===null||q.total===undefined?fmt(q.amountBeforeShipping)+" + frete a combinar":fmt(q.total);
-      return '<article class="crm-item" style="margin:9px 0"><div class="crm-item-head"><strong>'+esc(q.customer?.name||"Cliente")+' · '+esc(q.quoteId||q.id)+'</strong><span class="badge">'+esc(labels[q.status]||q.status||"—")+'</span></div>'+
+      return '<article class="crm-item" style="margin:9px 0"><div class="crm-item-head"><strong>'+esc(customerName)+' · '+esc(id)+'</strong><span class="badge">'+esc(labels[q.status]||q.status||"—")+'</span></div>'+
         '<div class="crm-muted">'+esc(q.customer?.email||"")+(q.customer?.phone?' · '+esc(q.customer.phone):'')+'</div>'+
         '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:8px"><span class="crm-muted">'+date+' · '+(q.items||[]).length+' item(ns)</span><strong>'+total+'</strong></div>'+
         (q.convertedOrderId?'<p class="crm-muted">Pedido gerado: '+esc(q.convertedOrderId)+'</p>':'')+
         (q.changeRequest?'<p style="font-size:13px;margin-top:8px"><strong>Alterações solicitadas:</strong> '+esc(q.changeRequest)+'</p>':'')+
-        (q.emailError?'<p style="font-size:13px;color:var(--danger)">'+esc(q.emailError)+'</p>':'')+'</article>';
+        (q.emailError?'<p style="font-size:13px;color:var(--danger)">'+esc(q.emailError)+'</p>':'')+
+        '<div style="display:flex;justify-content:flex-end;margin-top:12px"><button type="button" class="btn btn-outline btn-sm" id="delete-quote-'+esc(id)+'" style="color:var(--danger);border-color:var(--danger)" onclick="deleteAdminQuote(\\''+esc(id)+'\\',\\''+esc(customerName).replace(/'/g,"&#39;")+'\\')">Excluir orçamento</button></div></article>';
     }).join("");
   }catch(error){box.innerHTML='<div class="empty">'+esc(error.message||"Não foi possível carregar os orçamentos.")+'</div>';}
 };

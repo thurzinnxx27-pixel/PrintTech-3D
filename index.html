@@ -1825,12 +1825,15 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
           <div class="admin-grid">
             <div class="card" style="box-shadow:none;background:var(--bg-soft)">
               <h4>1. Dados do cliente</h4>
+              <label class="field"><span>Procurar conta cadastrada</span><input id="quote-account-search" maxlength="254" placeholder="Digite nome, e-mail ou telefone"></label>
+              <button type="button" class="btn btn-outline" id="quote-account-search-btn" onclick="searchQuoteAccounts()">🔎 Procurar conta</button>
+              <div id="quote-account-results" style="display:grid;gap:8px;margin-top:10px"></div>
+              <input id="quote-customer-uid" type="hidden">
+              <p class="muted" id="quote-account-status" style="font-size:12px;margin-top:8px">Pesquise uma conta para preencher os dados automaticamente. Também é possível digitar os dados manualmente.</p>
               <label class="field"><span>Nome *</span><input id="quote-customer-name" maxlength="100" placeholder="Nome do cliente"></label>
               <label class="field"><span>E-mail para envio *</span><input id="quote-customer-email" type="email" maxlength="254" placeholder="cliente@email.com"></label>
               <label class="field"><span>Telefone / WhatsApp</span><input id="quote-customer-phone" maxlength="30" placeholder="(00) 00000-0000"></label>
-              <input id="quote-customer-uid" type="hidden">
-              <button type="button" class="btn btn-outline" onclick="linkQuoteAccountByEmail()">Vincular conta pelo e-mail</button>
-              <p class="muted" id="quote-account-status" style="font-size:12px;margin-top:8px">A conta é opcional. Quando encontrada, o pedido aprovado também aparecerá em Meus Pedidos.</p>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="clearQuoteAccount()">Limpar conta vinculada</button>
             </div>
             <div class="card" style="box-shadow:none;background:var(--bg-soft)">
               <h4>2. Adicionar produto da loja</h4>
@@ -6261,6 +6264,75 @@ async function requestQuoteApi(path, payload = {}, admin = true) {
   if (!response.ok || result.ok !== true) throw new Error(result.error || "Não foi possível concluir a operação.");
   return result;
 }
+
+window.searchQuoteAccounts = async function () {
+  const input = byId("quote-account-search");
+  const box = byId("quote-account-results");
+  const button = byId("quote-account-search-btn");
+  const status = byId("quote-account-status");
+  const term = normalizeAdminAccountSearch(input?.value || "");
+  if (!term) { status.textContent = "Digite nome, e-mail ou telefone para pesquisar."; input?.focus(); return; }
+  if (term.length < 2) { status.textContent = "Digite pelo menos 2 caracteres."; return; }
+  button.disabled = true;
+  button.textContent = "Pesquisando...";
+  box.innerHTML = '<div class="empty">Buscando contas cadastradas...</div>';
+  status.textContent = "";
+  try {
+    const accounts = [];
+    let pageToken = "";
+    do {
+      const result = await requestAdminAccounts("admin/accounts/list", { pageSize: 500, pageToken });
+      accounts.push(...(Array.isArray(result.accounts) ? result.accounts : []));
+      pageToken = result.nextPageToken || "";
+    } while (pageToken);
+    const matches = accounts.filter(account =>
+      [account.name, account.email, account.phone, account.uid]
+        .some(value => normalizeAdminAccountSearch(value).includes(term))
+    ).sort((a,b) => String(a.name || "").localeCompare(String(b.name || ""), "pt-BR")).slice(0, 15);
+    if (!matches.length) {
+      box.innerHTML = '<div class="empty">Nenhuma conta encontrada. Você pode preencher os dados manualmente abaixo.</div>';
+      status.textContent = "Nenhuma conta vinculada.";
+      return;
+    }
+    box.innerHTML = matches.map(account => {
+      const uid = esc(account.uid || "");
+      const name = esc(account.name || "Cliente");
+      const email = esc(account.email || "E-mail não informado");
+      const phone = esc(account.phone || "Telefone não informado");
+      return '<button type="button" class="btn btn-outline" style="text-align:left;display:block;width:100%;padding:12px;white-space:normal" onclick="selectQuoteAccount(\'' + uid + '\')"><strong>' + name + '</strong><br><small>' + email + ' · ' + phone + '</small></button>';
+    }).join("");
+    status.textContent = matches.length + " conta(s) encontrada(s). Selecione o cliente correto.";
+    window._quoteAccountSearchResults = matches;
+  } catch (error) {
+    box.innerHTML = '<div class="empty">' + esc(error.message || "Não foi possível pesquisar as contas.") + '</div>';
+    status.textContent = "Falha na pesquisa.";
+  } finally {
+    button.disabled = false;
+    button.textContent = "🔎 Procurar conta";
+  }
+};
+
+window.selectQuoteAccount = function(uid) {
+  const account = (window._quoteAccountSearchResults || []).find(item => item.uid === uid);
+  if (!account) return;
+  byId("quote-customer-uid").value = account.uid || "";
+  byId("quote-customer-name").value = account.name || "";
+  byId("quote-customer-email").value = account.email || "";
+  byId("quote-customer-phone").value = account.phone || "";
+  byId("quote-account-results").innerHTML = "";
+  byId("quote-account-search").value = account.name || account.email || "";
+  byId("quote-account-status").textContent = "Conta vinculada: " + (account.name || account.email) + ". Os dados foram preenchidos; o pedido aprovado aparecerá em Meus Pedidos.";
+};
+
+window.clearQuoteAccount = function() {
+  byId("quote-customer-uid").value = "";
+  byId("quote-customer-name").value = "";
+  byId("quote-customer-email").value = "";
+  byId("quote-customer-phone").value = "";
+  byId("quote-account-search").value = "";
+  byId("quote-account-results").innerHTML = "";
+  byId("quote-account-status").textContent = "Conta desvinculada. Preencha os dados manualmente ou pesquise outra conta.";
+};
 
 window.linkQuoteAccountByEmail = async function () {
   const email = byId("quote-customer-email").value.trim().toLowerCase();

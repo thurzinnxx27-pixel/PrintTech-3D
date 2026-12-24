@@ -122,7 +122,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let currentUser=null,verified=false,products=[],items=[],trustedToken="",quoteCache=[];
+let currentUser=null,verified=false,products=[],items=[],trustedToken="",quoteCache=[],authActionInProgress=false;
 function status(id,msg){$(id).textContent=msg||""}
 async function api(path,payload={},admin=true){
  const headers={"Content-Type":"application/json"};
@@ -166,11 +166,11 @@ async function showApp(user){
  }catch(e){$("loginScreen").classList.remove("hidden");$("appScreen").classList.add("hidden");$("logoutBtn").classList.add("hidden");status("loginStatus",e.message)}
 }
 async function login(){
- $("loginBtn").disabled=true;status("loginStatus","Entrando...");
+ authActionInProgress=true;$("loginBtn").disabled=true;status("loginStatus","Entrando...");
  try{const cred=await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value);currentUser=cred.user;
   const ready=await checkVerification(currentUser);
   if(ready){await showApp(currentUser)}else{$("loginForm").classList.add("hidden");$("verifyPanel").classList.remove("hidden");await sendCode()}
- }catch(e){status("loginStatus",e.message)}finally{$("loginBtn").disabled=false}
+ }catch(e){status("loginStatus",e.message)}finally{authActionInProgress=false;$("loginBtn").disabled=false}
 }
 $("loginBtn").addEventListener("click",login);
 $("password").addEventListener("keydown",e=>{if(e.key==="Enter")login()});
@@ -195,6 +195,7 @@ $("digits").querySelectorAll("input").forEach((input,i,all)=>{
  input.addEventListener("paste",e=>{const v=e.clipboardData.getData("text").replace(/\D/g,"").slice(0,6);if(!v)return;e.preventDefault();all.forEach((x,j)=>x.value=v[j]||"");if(v.length===6)$("verifyBtn").click()});
 });
 onAuthStateChanged(auth,async user=>{
+ if(authActionInProgress)return;
  if(!user){currentUser=null;verified=false;$("appScreen").classList.add("hidden");$("loginScreen").classList.remove("hidden");$("logoutBtn").classList.add("hidden");$("loginForm").classList.remove("hidden");$("verifyPanel").classList.add("hidden");return}
  if(currentUser?.uid===user.uid&&verified)return;
  currentUser=user;

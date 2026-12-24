@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#00ae42">
+<title>PrintTech 3D | Área do Cliente</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--green:#00ae42;--green-dark:#008f36;--green-soft:#e6f9ee;--bg:#f5f7f6;--surface:#fff;--text:#101828;--muted:#667085;--border:#e4e9e6;--shadow:0 12px 34px rgba(16,24,40,.07);--radius:18px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}button,input{font:inherit}button{cursor:pointer}.hidden{display:none!important}.topbar{height:72px;background:#ffffffed;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 max(20px,calc((100vw - 1120px)/2));position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--text);font-weight:800;letter-spacing:-.4px}.mark{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#00c853,#008f36);display:grid;place-items:center;color:white;font-size:19px;box-shadow:0 5px 14px #00ae4238}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:1.2px;text-transform:uppercase}.btn{border:1px solid transparent;border-radius:11px;padding:10px 15px;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px;text-decoration:none;transition:.18s}.primary{background:var(--green);color:white;box-shadow:0 5px 14px #00ae4230}.primary:hover{background:var(--green-dark);transform:translateY(-1px)}.outline{background:white;border-color:var(--border);color:var(--text)}.outline:hover{border-color:#b8c5bd;background:#f9fbfa}.wrap{max-width:1120px;margin:0 auto;padding:34px 20px 70px}.hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:25px}.eyebrow{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:800;color:var(--green-dark)}h1{font-size:clamp(28px,4vw,38px);letter-spacing:-1.3px;margin:6px 0}.hero p{color:var(--muted);margin:0;font-size:14px}.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow);padding:22px}.login{max-width:440px;margin:8vh auto;padding:20px}.login h1{font-size:25px}.field{display:grid;gap:7px;margin:14px 0}.field span{font-size:12px;font-weight:700;color:#475467}.field input{width:100%;border:1px solid var(--border);border-radius:11px;padding:12px;background:white;outline:none}.field input:focus{border-color:var(--green);box-shadow:0 0 0 3px #00ae421a}.status{font-size:12px;color:var(--muted);min-height:20px;margin-top:10px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}.stat{padding:16px 18px;background:white;border:1px solid var(--border);border-radius:15px}.stat span{display:block;font-size:11px;color:var(--muted);font-weight:600}.stat strong{display:block;font-size:25px;margin-top:4px;letter-spacing:-.7px}.tabs{display:flex;gap:8px;margin:0 0 17px;overflow:auto}.tab{padding:10px 14px;border-radius:10px;border:1px solid var(--border);background:white;color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap}.tab.active{background:var(--green-soft);border-color:#b7ebc9;color:var(--green-dark)}.panel{display:none}.panel.active{display:block}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panel-head h2{font-size:17px;margin:0}.order{padding:18px;border:1px solid var(--border);border-radius:15px;margin:12px 0;background:#fff}.order-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.order h3{font-size:14px;margin:0}.muted{color:var(--muted);font-size:12px}.tag{display:inline-flex;padding:5px 9px;border-radius:99px;background:#f2f4f7;color:#475467;font-size:10px;font-weight:800;white-space:nowrap}.tag.green{background:var(--green-soft);color:var(--green-dark)}.tag.orange{background:#fff4e0;color:#a85d00}.tag.blue{background:#e7f0ff;color:#1d4ed8}.order-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;margin-top:15px}.items{display:grid;gap:8px}.order-item{display:flex;justify-content:space-between;gap:10px;font-size:12px;padding-bottom:8px;border-bottom:1px solid #f0f2f1}.order-item:last-child{border:0}.total{font-size:17px;font-weight:800;white-space:nowrap;text-align:right}.timeline{display:flex;gap:0;overflow:auto;margin:17px 0 2px;padding:12px 8px;background:#f8faf9;border:1px solid var(--border);border-radius:12px}.step{flex:1;min-width:78px;position:relative;text-align:center;font-size:10px;color:var(--muted);padding:0 3px}.step:not(:last-child):after{content:"";position:absolute;height:3px;background:var(--border);top:10px;left:calc(50% + 12px);right:calc(-50% + 12px)}.step.done:not(:last-child):after{background:var(--green)}.dot{width:22px;height:22px;border:2px solid var(--border);background:white;border-radius:50%;display:grid;place-items:center;margin:0 auto 6px;position:relative;z-index:1}.step.done .dot{background:var(--green);border-color:var(--green);color:white}.step.current .dot{border-color:var(--green);box-shadow:0 0 0 4px var(--green-soft)}.step.done,.step.current{color:var(--text);font-weight:700}.empty{padding:28px;text-align:center;color:var(--muted);font-size:13px;border:1px dashed var(--border);border-radius:13px}.request{padding:16px;border:1px solid var(--border);border-radius:14px;margin:10px 0}.request h3{font-size:14px;margin:0 0 7px}.request p{font-size:12px;color:var(--muted);margin:6px 0}.request-images{display:flex;gap:8px;overflow:auto;margin-top:10px}.request-images img{width:76px;height:76px;object-fit:cover;border-radius:9px;border:1px solid var(--border)}.footer{text-align:center;color:#98a2b3;font-size:11px;padding:25px}@media(max-width:700px){.topbar{height:64px;padding:0 14px}.brand{font-size:14px}.mark{width:34px;height:34px}.top-actions .btn{padding:8px 10px;font-size:11px}.wrap{padding:24px 13px 50px}.hero{align-items:flex-start;flex-direction:column}.stats{gap:8px}.stat{padding:13px}.stat strong{font-size:21px}.card{padding:17px}.order-body{grid-template-columns:1fr}.total{text-align:left}.order-head{flex-direction:column}.step{min-width:75px}}
+</style>
+</head>
+<body>
+<header class="topbar">
+ <a class="brand" href="../"><span class="mark">P</span><span>PrintTech 3D<small>Área do cliente</small></span></a>
+ <div class="top-actions"><a class="btn outline" href="../">Voltar à loja</a><button id="logout" class="btn outline hidden">Sair</button></div>
+</header>
+<main id="loginScreen" class="login">
+ <section class="card">
+  <div class="mark">P</div><div class="eyebrow" style="margin-top:18px">Acompanhe suas encomendas</div>
+  <h1>Bem-vindo de volta!</h1><p class="muted">Entre com a mesma conta utilizada na loja PrintTech 3D para acompanhar seus pedidos e encomendas personalizadas.</p>
+  <form id="loginForm">
+   <label class="field"><span>E-mail</span><input id="email" type="email" autocomplete="username" required placeholder="seu@email.com"></label>
+   <label class="field"><span>Senha</span><input id="password" type="password" autocomplete="current-password" required placeholder="Sua senha"></label>
+   <button id="loginBtn" class="btn primary" style="width:100%">Entrar na minha área</button>
+  </form>
+  <button id="resetBtn" class="btn outline" style="width:100%;margin-top:8px">Esqueci minha senha</button>
+  <div id="loginStatus" class="status" role="status"></div>
+  <p class="muted" style="margin-top:12px">Ainda não tem conta? <a href="../" style="color:var(--green-dark);font-weight:700">Cadastre-se na loja</a>.</p>
+ </section>
+</main>
+<main id="appScreen" class="wrap hidden">
+ <div class="hero"><div><div class="eyebrow">Seu espaço PrintTech</div><h1>Minhas encomendas</h1><p id="welcome">Acompanhe cada etapa dos seus pedidos em um só lugar.</p></div><span class="tag green">● Conta conectada</span></div>
+ <div class="stats">
+  <div class="stat"><span>Total de pedidos</span><strong id="statOrders">0</strong></div>
+  <div class="stat"><span>Em andamento</span><strong id="statActive">0</strong></div>
+  <div class="stat"><span>Entregues</span><strong id="statDone">0</strong></div>
+ </div>
+ <nav class="tabs"><button class="tab active" data-tab="orders">Meus pedidos</button><button class="tab" data-tab="requests">Encomendas personalizadas</button><button class="tab" data-tab="help">Ajuda</button></nav>
+ <section id="ordersPanel" class="panel active card"><div class="panel-head"><h2>Histórico de pedidos</h2><button id="refresh" class="btn outline">Atualizar</button></div><div id="ordersList"><div class="empty">Carregando seus pedidos...</div></div></section>
+ <section id="requestsPanel" class="panel card"><div class="panel-head"><h2>Encomendas personalizadas</h2></div><div id="requestsList"><div class="empty">Carregando suas encomendas...</div></div></section>
+ <section id="helpPanel" class="panel card"><div class="panel-head"><h2>Precisa de ajuda?</h2></div><p class="muted">Se tiver dúvidas sobre um pedido, prazo, pagamento ou personalização, fale diretamente com a PrintTech 3D.</p><a id="whatsapp" class="btn primary" target="_blank" rel="noopener">Falar pelo WhatsApp</a><p class="muted" style="margin-top:15px">Os orçamentos enviados por e-mail continuam disponíveis pelo link seguro que acompanha cada proposta.</p></section>
+</main>
+<footer class="footer">PrintTech 3D · Área do Cliente</footer>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,collection,query,where,onSnapshot,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const firebaseConfig={apiKey:"AIzaSyCYbtviQhNFA-h5REyIRNeoXr5LKGBzUKA",authDomain:"printlab-3d-15611.firebaseapp.com",projectId:"printlab-3d-15611",storageBucket:"printlab-3d-15611.firebasestorage.app",messagingSenderId:"54439366409",appId:"1:54439366409:web:4446f135e89365c3160dd8"};
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let orders=[],requests=[],unsubOrders=null,unsubRequests=null;
+$("whatsapp").href="https://wa.me/5541988896304?text="+encodeURIComponent("Olá! Preciso de ajuda com uma encomenda da PrintTech 3D.");
+function dateOf(v){try{return v?.toDate?v.toDate().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):v?new Date(v).toLocaleString("pt-BR"):"—"}catch{return "—"}}
+function statusInfo(s){return ({novo:["Pedido recebido","green"],producao:["Em produção","orange"],enviado:["Enviado","blue"],concluido:["Entregue",""]})[s]||["Pedido recebido","green"]}
+function timeline(status){
+ const stages=[["novo","Recebido"],["producao","Produção"],["enviado","Enviado"],["concluido","Entregue"]];
+ let current=stages.findIndex(x=>x[0]===status);if(current<0)current=0;
+ return '<div class="timeline">'+stages.map((x,i)=>'<div class="step '+(i<current?"done":i===current?"current":"")+'"><div class="dot">'+(i<current?"✓":i+1)+'</div>'+x[1]+'</div>').join("")+'</div>';
+}
+function renderOrders(){
+ $("statOrders").textContent=orders.length;
+ $("statActive").textContent=orders.filter(o=>o.status!=="concluido").length;
+ $("statDone").textContent=orders.filter(o=>o.status==="concluido").length;
+ if(!orders.length){$("ordersList").innerHTML='<div class="empty">Você ainda não tem pedidos vinculados à sua conta.<br><span class="muted">Quando uma encomenda for registrada usando esta conta, ela aparecerá aqui.</span></div>';return}
+ const sorted=[...orders].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+ $("ordersList").innerHTML=sorted.map(o=>{
+  const [label,cls]=statusInfo(o.status),shipPending=o.shippingFee===null||o.shippingFee===undefined;
+  const total=shipPending?money(o.amountBeforeShipping??o.total)+" + frete a confirmar":money(o.total);
+  const rows=(o.items||[]).map(it=>'<div class="order-item"><span>'+esc(it.name||"Item")+' · '+(Number(it.qty??it.quantity)||1)+' un.'+(it.color?" · "+esc(it.color):"")+'</span><strong>'+money(it.lineTotal??(Number(it.price??it.unitPrice)||0)*(Number(it.qty??it.quantity)||1))+'</strong></div>').join("");
+  const paid=o.paymentStatus==="paid";
+  return '<article class="order"><div class="order-head"><div><h3>Pedido '+esc(o.orderId||o.id)+'</h3><div class="muted">Realizado em '+dateOf(o.createdAt)+(o.origin==="presencial"||o.origin==="encomenda_presencial"?" · Atendimento presencial":"")+'</div></div><span class="tag '+cls+'">'+label+'</span></div>'+timeline(o.status)+'<div class="order-body"><div class="items">'+(rows||'<span class="muted">Itens não informados.</span>')+'</div><div><div class="total">'+total+'</div><div class="muted" style="text-align:right;margin-top:5px">'+(paid?"Pagamento confirmado":o.paymentStatus==="pending_payment"?"Aguardando pagamento":"Pagamento: "+esc(o.paymentStatus||"A combinar"))+'</div></div></div>'+(o.paymentMethod?'<p class="muted" style="margin-top:10px">Forma de pagamento: '+esc(o.paymentMethod)+'</p>':"")+(o.shippingStatus?'<p class="muted">Frete: '+esc(o.shippingStatus==="quoted"?"Cotado":o.shippingStatus==="free"?"Sem frete":"Em atualização")+'</p>':"")+'</article>';
+ }).join("");
+}
+function renderRequests(){
+ if(!requests.length){$("requestsList").innerHTML='<div class="empty">Você ainda não tem encomendas personalizadas registradas.</div>';return}
+ const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada · pedido criado",recusada:"Cancelada",concluida:"Concluída"};
+ $("requestsList").innerHTML=[...requests].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).map(r=>'<article class="request"><div class="order-head"><h3>Encomenda personalizada</h3><span class="tag '+(r.status==="aprovada"||r.status==="concluida"?"green":"")+'">'+esc(labels[r.status]||"Recebida")+'</span></div><p>'+esc(r.description||"Sem descrição")+'</p><p>'+Math.max(1,Number(r.quantity)||1)+' unidade(s)'+(r.color?" · Cor: "+esc(r.color):"")+(r.measures?" · Medidas: "+esc(r.measures):"")+'</p>'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong>'+money(r.quotedPrice)+'</strong>':'<span class="muted">Orçamento em análise</span>')+(r.convertedOrderId?'<p>Pedido gerado: <strong>'+esc(r.convertedOrderId)+'</strong> — acompanhe na aba Meus pedidos.</p>':"")+'<div class="request-images">'+(r.images||[]).filter(u=>/^https:\/\//i.test(u)).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Imagem de referência"></a>').join("")+'</div></article>').join("");
+}
+function stopListeners(){if(unsubOrders){unsubOrders();unsubOrders=null}if(unsubRequests){unsubRequests();unsubRequests=null}orders=[];requests=[]}
+function startListeners(user){
+ stopListeners();
+ unsubOrders=onSnapshot(query(collection(db,"orders"),where("userId","==",user.uid)),snap=>{orders=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders()},err=>{$("ordersList").innerHTML='<div class="empty">Não foi possível carregar seus pedidos. Verifique sua conexão e tente novamente.</div>';console.error(err)});
+ unsubRequests=onSnapshot(query(collection(db,"customRequests"),where("userId","==",user.uid)),snap=>{requests=snap.docs.map(d=>({id:d.id,...d.data()}));renderRequests()},err=>{$("requestsList").innerHTML='<div class="empty">Não foi possível carregar suas encomendas.</div>';console.error(err)});
+}
+function showUser(user){
+ $("loginScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("logout").classList.remove("hidden");
+ $("welcome").textContent="Olá, "+(user.displayName||user.email||"cliente")+"! Acompanhe suas encomendas em tempo real.";
+ startListeners(user);
+}
+$("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("loginBtn").disabled=true;$("loginBtn").textContent="Entrando...";$("loginStatus").textContent="";
+ try{await signInWithEmailAndPassword(auth,$("email").value.trim(),$("password").value)}catch(err){$("loginStatus").textContent=err.code==="auth/invalid-credential"?"E-mail ou senha incorretos.":err.message}finally{$("loginBtn").disabled=false;$("loginBtn").textContent="Entrar na minha área"}
+});
+$("resetBtn").addEventListener("click",async()=>{const email=$("email").value.trim();if(!email){$("loginStatus").textContent="Digite seu e-mail acima para receber o link de recuperação.";return}try{await sendPasswordResetEmail(auth,email);$("loginStatus").textContent="Enviamos um link de recuperação para seu e-mail."}catch(e){$("loginStatus").textContent=e.message}});
+$("logout").addEventListener("click",async()=>{await signOut(auth);stopListeners()});
+$("refresh").addEventListener("click",()=>{if(auth.currentUser)startListeners(auth.currentUser)});
+document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["orders","requests","help"].forEach(k=>$(k+"Panel").classList.toggle("active",k===b.dataset.tab))}));
+onAuthStateChanged(auth,user=>{if(user){showUser(user)}else{stopListeners();$("loginScreen").classList.remove("hidden");$("appScreen").classList.add("hidden");$("logout").classList.add("hidden")}});
+</script>
+</body>
+</html>

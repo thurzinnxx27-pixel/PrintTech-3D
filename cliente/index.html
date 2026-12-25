@@ -58,6 +58,65 @@
  .pickup-slot{min-height:44px}
 }
 
+
+/* PRINTTECH — agendamento da Área do Cliente */
+.pickup-box{margin-top:22px;padding:20px;border:1px solid #d8e9df;border-radius:18px;background:#fff;box-shadow:0 6px 22px rgba(16,24,40,.045)}
+.pickup-box>h4{font-size:17px;margin:0 0 5px;color:var(--text)}
+.pickup-box>p{font-size:13px;line-height:1.55;color:var(--muted);margin:0 0 17px}
+.pickup-layout{display:grid;grid-template-columns:minmax(270px,1fr) minmax(260px,.9fr);gap:18px;align-items:start}
+.pickup-section-card{min-width:0;padding:15px;border:1px solid var(--border);border-radius:15px;background:#fff}
+.pickup-step-label{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:11px;font-weight:800;letter-spacing:.045em;color:var(--muted)}
+.pickup-step-number{width:23px;height:23px;display:grid;place-items:center;border-radius:8px;background:var(--green-soft);color:var(--green-dark);font-size:11px}
+.pickup-calendar{width:100%;padding:0;border:0;background:transparent;margin:0}
+.pickup-calendar-head{display:grid;grid-template-columns:40px minmax(0,1fr) 40px;align-items:center;gap:8px;margin-bottom:13px}
+.pickup-calendar-head strong{font-size:15px;text-transform:capitalize;text-align:center;color:var(--text)}
+.pickup-month-btn{width:40px;height:40px;display:grid;place-items:center;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--text);font-size:23px;line-height:1;cursor:pointer}
+.pickup-month-btn:hover:not(:disabled){border-color:var(--green);background:var(--green-soft);color:var(--green-dark)}
+.pickup-month-btn:disabled{opacity:.28;cursor:not-allowed}
+.pickup-weekdays,.pickup-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.pickup-weekdays{margin-bottom:6px}
+.pickup-weekdays span{text-align:center;color:var(--muted);font-size:10px;font-weight:800;padding:5px 0}
+.pickup-calendar-grid{grid-auto-rows:minmax(44px,auto)}
+.pickup-day-blank{min-width:0;min-height:44px}
+.pickup-day{width:100%;min-width:0;min-height:44px;padding:0;border:1px solid transparent;border-radius:11px;background:#f5f6f7;color:#a1a8b0;font:inherit;font-size:13px;font-weight:650;cursor:not-allowed}
+.pickup-day.available{border-color:#cbead6;background:#effaf3;color:#177340;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+.pickup-day.available:hover{border-color:var(--green);background:#e0f6e8;transform:translateY(-1px)}
+.pickup-day.selected,.pickup-day.selected:hover{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(0,174,66,.22)}
+.pickup-day:focus-visible,.pickup-month-btn:focus-visible,.pickup-slot:focus-visible{outline:3px solid rgba(0,174,66,.22);outline-offset:2px}
+.pickup-calendar-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:13px;padding-top:11px;border-top:1px solid var(--border);font-size:10px;color:var(--muted)}
+.pickup-legend-item{display:flex;align-items:center;gap:6px}
+.pickup-legend-dot{width:9px;height:9px;border-radius:3px;background:#e5f7ec;border:1px solid #c9ecd6}
+.pickup-legend-dot.off{background:#f1f2f2;border-color:#e5e7e7}
+.pickup-selected-date{padding:12px 13px;margin-bottom:13px;border:1px solid #cbead6;border-radius:12px;background:#f1faf4}
+.pickup-selected-date span{display:block;color:#568069;font-size:10px;font-weight:700;margin-bottom:3px}
+.pickup-selected-date strong{display:block;color:#176b39;font-size:15px}
+.pickup-slots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;max-height:310px;overflow:auto;padding:2px}
+.pickup-slot{min-height:48px;border:1px solid var(--border);border-radius:11px;background:#fff;color:var(--text);font-size:14px;font-weight:750;cursor:pointer;transition:.15s}
+.pickup-slot:hover{border-color:var(--green);background:#f2fbf5}
+.pickup-slot.selected{border-color:var(--green);background:var(--green);color:#fff;box-shadow:0 3px 10px rgba(0,174,66,.18)}
+.pickup-placeholder{grid-column:1/-1;padding:17px 13px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-size:12px;line-height:1.5;text-align:center;background:#fafbfc}
+.pickup-placeholder.error{border-color:#f1c5c5;background:#fff8f8;color:#a52a2a}
+.pickup-retry{display:block;margin:9px auto 0;padding:7px 12px;border:1px solid var(--border);border-radius:9px;background:#fff;color:var(--text);font-size:11px;font-weight:700;cursor:pointer}
+.pickup-retry:hover{border-color:var(--green);color:var(--green-dark)}
+.pickup-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.pickup-actions .btn{min-height:44px}
+.pickup-actions button:disabled{opacity:.45;cursor:not-allowed;transform:none}
+.pickup-status{min-height:19px;margin-top:11px;color:var(--green-dark);font-size:12px;font-weight:650}
+.pickup-status.error{color:#b42318}
+.pickup-status.loading{color:#475467}
+.pickup-note{font-size:11px;line-height:1.5;color:var(--muted);margin-top:8px}
+.pickup-current{padding:12px 14px;border:1px solid #cbead6;border-radius:12px;background:#f1faf4;color:#176b39;font-size:12px;line-height:1.5;margin:13px 0}
+@media(max-width:720px){.pickup-layout{grid-template-columns:1fr}.pickup-slots{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:430px){
+ .pickup-box{padding:14px}
+ .pickup-section-card{padding:12px}
+ .pickup-calendar-grid{gap:4px;grid-auto-rows:minmax(41px,auto)}
+ .pickup-day,.pickup-day-blank{min-height:41px}
+ .pickup-slots{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .pickup-actions{flex-direction:column}
+ .pickup-actions .btn{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -113,6 +172,8 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$
 const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let orders=[],requests=[],unsubOrders=null,unsubRequests=null,currentUser=null,profileData={},loyaltyData={},pickupApiUrl="",pickupScheduleEnabled=false,pickupSchedule={enabled:false,days:[1,2,3,4,5,6],blockedDates:[]};
+const pickupAvailabilityCache = new Map();
+const pickupAvailabilityRequests = new Map();
 $("whatsapp").href="https://wa.me/5541988896304?text="+encodeURIComponent("Olá! Preciso de ajuda com uma encomenda da PrintTech 3D.");
 function dateOf(v){try{return v?.toDate?v.toDate().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):v?new Date(v).toLocaleString("pt-BR"):"—"}catch{return "—"}}
 function statusInfo(s){return ({novo:["Pedido recebido","green"],producao:["Em produção","orange"],pronto_retirada:["Pronto para retirada","green"],concluido_retirada:["Retirado","green"],enviado:["Enviado","blue"],concluido:["Entregue",""]})[s]||["Pedido recebido","green"]}
@@ -132,7 +193,12 @@ function maxPickupDate(){
  d.setDate(d.getDate()+45);
  return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
 }
-function pickupCalendarMarkup(orderId, monthValue, selectedDate){
+function pickupLongDate(date){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date||"")))return "Escolha uma data";
+ const p=date.split("-").map(Number),d=new Date(p[0],p[1]-1,p[2],12);
+ return d.toLocaleDateString("pt-BR",{weekday:"long",day:"2-digit",month:"long"});
+}
+function pickupCalendarMarkup(orderId,monthValue,selectedDate){
  const id=esc(orderId),parts=String(monthValue||todayPickupDate().slice(0,7)).split("-").map(Number);
  const year=parts[0],month=parts[1],first=new Date(year,month-1,1,12),daysInMonth=new Date(year,month,0,12).getDate();
  const monthKey=String(year)+"-"+String(month).padStart(2,"0");
@@ -150,27 +216,35 @@ function pickupCalendarMarkup(orderId, monthValue, selectedDate){
  }
  const previousDisabled=monthKey<=todayMonth,nextDisabled=monthKey>=maxMonth;
  return '<div class="pickup-calendar" id="pickup-calendar-'+id+'" data-order-id="'+id+'" data-month="'+monthKey+'" data-selected-date="'+esc(selectedDate||"")+'">'+
- '<div class="pickup-calendar-head"><button type="button" class="pickup-month-btn" data-pickup-month="-1" data-order-id="'+id+'" '+(previousDisabled?"disabled":"")+' aria-label="Mês anterior">‹</button><strong>'+label+'</strong><button type="button" class="pickup-month-btn" data-pickup-month="1" data-order-id="'+id+'" '+(nextDisabled?"disabled":"")+' aria-label="Próximo mês">›</button></div>'+
- '<div class="pickup-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>'+
- '<div class="pickup-calendar-grid">'+cells+'</div>'+
- '<div class="pickup-calendar-legend"><span class="pickup-legend-item"><i class="pickup-legend-dot"></i>Dia de atendimento</span><span class="pickup-legend-item"><i class="pickup-legend-dot off"></i>Sem atendimento</span></div></div>';
+  '<div class="pickup-calendar-head"><button type="button" class="pickup-month-btn" data-pickup-month="-1" data-order-id="'+id+'" '+(previousDisabled?"disabled":"")+' aria-label="Mês anterior">‹</button><strong>'+label+'</strong><button type="button" class="pickup-month-btn" data-pickup-month="1" data-order-id="'+id+'" '+(nextDisabled?"disabled":"")+' aria-label="Próximo mês">›</button></div>'+
+  '<div class="pickup-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>'+
+  '<div class="pickup-calendar-grid">'+cells+'</div>'+
+  '<div class="pickup-calendar-legend"><span class="pickup-legend-item"><i class="pickup-legend-dot"></i>Dia disponível</span><span class="pickup-legend-item"><i class="pickup-legend-dot off"></i>Indisponível</span></div></div>';
 }
 function renderPickupPanel(order){
  if(order.status!=="pronto_retirada")return "";
  const appointment=order.pickupAppointment||{},active=["pendente_confirmacao","confirmada","agendada"].includes(String(appointment.status||""));
- const id=esc(order.id);
+ const id=esc(order.id),currentDate=active?String(appointment.date||""):"",currentTime=active?String(appointment.time||""):"";
  if(appointment.status==="retirada")return '<div class="pickup-box"><h4>Retirada concluída</h4><p>Esta encomenda já foi retirada. Obrigado por comprar na PrintTech 3D!</p></div>';
- const statusText=appointment.status==="pendente_confirmacao"?"Aguardando confirmação da loja":active?"Horário confirmado":"";
- const bookedInfo=active?'<div class="pickup-current"><strong>'+statusText+'</strong><br>Data: '+String(appointment.date||"").split("-").reverse().join("/")+' às '+esc(appointment.time||"")+'</div>':"";
- if(!pickupApiUrl||!pickupScheduleEnabled)return '<div class="pickup-box"><h4>Agendar retirada</h4><p>Seu pedido está pronto para retirada. O calendário ainda não está disponível no momento.</p>'+bookedInfo+'</div>';
- const selected=active?String(appointment.date||""):"";
- const month=(selected||todayPickupDate()).slice(0,7);
- return '<div class="pickup-box"><h4>Agende sua retirada</h4><p>Escolha no calendário um dia destacado em verde. Depois, selecione um dos horários livres.</p>'+bookedInfo+
- pickupCalendarMarkup(order.id,month,selected)+
- '<div class="pickup-selection" id="pickup-selection-'+id+'">'+(selected?"Data selecionada: "+selected.split("-").reverse().join("/"):"Selecione uma data no calendário")+'</div>'+
- '<div class="pickup-slots" id="pickup-slots-'+id+'" data-selected-time=""><div class="pickup-placeholder">Os horários aparecerão aqui quando você selecionar um dia.</div></div>'+
- '<div class="pickup-actions"><button class="btn primary" type="button" data-pickup-action="book" data-order-id="'+id+'" disabled>Solicitar retirada</button>'+(active?'<button class="btn outline" type="button" data-pickup-action="cancel" data-order-id="'+id+'">Cancelar agendamento</button>':"")+'</div>'+
- '<div class="pickup-status" id="pickup-status-'+id+'" role="status" aria-live="polite"></div><div class="pickup-note">A solicitação será enviada à loja. O horário só fica confirmado depois da confirmação da PrintTech 3D.</div></div>';
+ const statusText=appointment.status==="pendente_confirmacao"?"Solicitação enviada · aguardando confirmação":active?"Retirada confirmada":"";
+ const bookedInfo=active?'<div class="pickup-current"><strong>'+statusText+'</strong><br>Seu horário atual: '+currentDate.split("-").reverse().join("/")+' às '+esc(currentTime)+'.<br>Você pode escolher outro horário abaixo caso precise alterar.</div>':"";
+ if(!pickupApiUrl||!pickupScheduleEnabled)return '<div class="pickup-box"><h4>Agendar sua retirada</h4><p>Seu pedido está pronto, mas a agenda ainda não está disponível. Entre em contato com a loja para combinar a retirada.</p>'+bookedInfo+'</div>';
+ const selected=currentDate,month=(selected||todayPickupDate()).slice(0,7);
+ return '<div class="pickup-box" id="pickup-box-'+id+'" data-current-slot="'+(active?esc(currentDate+"|"+currentTime):"")+'">'+
+  '<h4>Agende sua retirada</h4><p>Escolha primeiro um dia verde no calendário. Em seguida, selecione um dos horários livres.</p>'+bookedInfo+
+  '<div class="pickup-layout">'+
+   '<section class="pickup-section-card"><div class="pickup-step-label"><span class="pickup-step-number">1</span> ESCOLHA A DATA</div>'+
+    pickupCalendarMarkup(order.id,month,selected)+
+   '</section>'+
+   '<section class="pickup-section-card"><div class="pickup-step-label"><span class="pickup-step-number">2</span> ESCOLHA O HORÁRIO</div>'+
+    '<div class="pickup-selected-date"><span>DATA SELECIONADA</span><strong id="pickup-selection-'+id+'">'+(selected?pickupLongDate(selected):"Nenhuma data escolhida")+'</strong></div>'+
+    '<div class="pickup-slots" id="pickup-slots-'+id+'" data-selected-time=""><div class="pickup-placeholder">'+(selected?"Carregando os horários desta data...":"Selecione um dia no calendário para consultar os horários.")+'</div></div>'+
+   '</section>'+
+  '</div>'+
+  '<div class="pickup-actions"><button class="btn primary" type="button" data-pickup-action="book" data-order-id="'+id+'" disabled>'+(active?"Alterar horário":"Solicitar horário")+'</button>'+(active?'<button class="btn outline" type="button" data-pickup-action="cancel" data-order-id="'+id+'">Cancelar agendamento</button>':"")+'</div>'+
+  '<div class="pickup-status" id="pickup-status-'+id+'" role="status" aria-live="polite"></div>'+
+  '<div class="pickup-note">Ao solicitar, o horário fica reservado enquanto a PrintTech 3D confirma. Você receberá um e-mail com a confirmação.</div>'+
+ '</div>';
 }
 function callPickupApi(url,payload){
  return new Promise((resolve,reject)=>{
@@ -193,14 +267,82 @@ function callPickupApi(url,payload){
    if(!response||response.ok!==true){finish(new Error(response&&response.error?response.error:"A API retornou uma resposta inválida."));return}
    finish(null,response);
   };
-  script.onerror=()=>finish(new Error("Não foi possível acessar o serviço de agendamento. Confira se o Apps Script foi publicado como Web App."));
-  timer=setTimeout(()=>finish(new Error("A consulta de horários excedeu 20 segundos. Tente novamente; se continuar, confira a implantação do Apps Script.")),20000);
-  const query=encodeURIComponent(JSON.stringify(payload));
-  const separator=url.includes("?")?"&":"?";
+  script.onerror=()=>finish(new Error("Não foi possível acessar o serviço de agendamento. Confira a implantação do Apps Script."));
+  timer=setTimeout(()=>finish(new Error("A consulta demorou mais de 20 segundos. Tente novamente.")),20000);
+  const query=encodeURIComponent(JSON.stringify(payload)),separator=url.includes("?")?"&":"?";
   script.src=url+separator+"payload="+query+"&callback="+encodeURIComponent(callbackName)+"&nocache="+Date.now();
   script.async=true;
   document.head.appendChild(script);
  });
+}
+async function pickupApiRequest(payload){
+ const user=auth.currentUser;
+ if(!user)throw new Error("Sua sessão da Área do Cliente não está ativa. Atualize a página e entre novamente.");
+ let token=await user.getIdToken();
+ try{
+  return await callPickupApi(pickupApiUrl,Object.assign({},payload,{idToken:token}));
+ }catch(error){
+  if(!/sess[aã]o expirou|token inválido|token expirado/i.test(String(error.message||"")))throw error;
+  token=await user.getIdToken(true);
+  return await callPickupApi(pickupApiUrl,Object.assign({},payload,{idToken:token}));
+ }
+}
+async function loadPickupSlots(orderId,date,preselectedTime="",forceRefresh=false){
+ const calendar=$("pickup-calendar-"+orderId),slots=$("pickup-slots-"+orderId),status=$("pickup-status-"+orderId);
+ if(!calendar||!slots)return;
+ if(calendar.dataset.selectedDate!==date)return;
+ const cacheKey=String(orderId)+"|"+String(date);
+ const book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');
+ const box=$("pickup-box-"+orderId);
+ const setStatus=(message,kind)=>{if(status){status.textContent=message||"";status.className="pickup-status"+(kind?" "+kind:"")}};
+ const paintSlots=(values)=>{
+  const currentSlot=box?.dataset.currentSlot||"";
+  if(!values.length){
+   slots.dataset.selectedTime="";
+   slots.innerHTML='<div class="pickup-placeholder">Não há horários livres nesta data. Escolha outro dia no calendário.</div>';
+   if(book)book.disabled=true;
+   setStatus("Nenhum horário disponível nesta data.","");
+   return;
+  }
+  slots.innerHTML=values.map(time=>'<button type="button" class="pickup-slot '+(time===preselectedTime?"selected":"")+'" data-pickup-time="'+esc(time)+'" data-order-id="'+esc(orderId)+'" aria-pressed="'+(time===preselectedTime?"true":"false")+'">'+esc(time)+'</button>').join("");
+  slots.dataset.selectedTime=values.includes(preselectedTime)?preselectedTime:"";
+  if(book){
+   book.disabled=!slots.dataset.selectedTime||((date+"|"+slots.dataset.selectedTime)===currentSlot);
+   book.textContent=(date+"|"+slots.dataset.selectedTime)===currentSlot?"Horário já solicitado":(currentSlot?"Alterar horário":"Solicitar horário");
+  }
+  setStatus(slots.dataset.selectedTime?"Seu horário atual está selecionado. Para alterar, escolha outro horário.":values.length+" horário(s) disponível(is). Selecione um para continuar.","");
+ };
+ if(!forceRefresh&&pickupAvailabilityCache.has(cacheKey)){
+  paintSlots(pickupAvailabilityCache.get(cacheKey));
+  return;
+ }
+ if(!forceRefresh&&pickupAvailabilityRequests.has(cacheKey)){
+  await pickupAvailabilityRequests.get(cacheKey);
+  return;
+ }
+ const request=(async()=>{
+  slots.dataset.selectedTime="";
+  slots.innerHTML='<div class="pickup-placeholder">Buscando horários disponíveis…</div>';
+  if(book)book.disabled=true;
+  setStatus("Consultando a agenda…","loading");
+  try{
+   const result=await pickupApiRequest({action:"availability",orderDocId:orderId,date:date});
+   if(!Array.isArray(result.slots))throw new Error("A agenda retornou uma resposta inválida. Tente novamente.");
+   pickupAvailabilityCache.set(cacheKey,result.slots);
+   const latestCalendar=$("pickup-calendar-"+orderId);
+   if(latestCalendar&&latestCalendar.dataset.selectedDate===date)paintSlots(result.slots);
+  }catch(error){
+   const latestCalendar=$("pickup-calendar-"+orderId);
+   if(latestCalendar&&latestCalendar.dataset.selectedDate===date){
+    slots.innerHTML='<div class="pickup-placeholder error">'+esc(error.message||"Não foi possível carregar os horários.")+'</div><button type="button" class="pickup-retry" data-pickup-retry="1" data-order-id="'+esc(orderId)+'">Tentar novamente</button>';
+    if(book)book.disabled=true;
+    setStatus("Não conseguimos consultar os horários. Você continua conectado; tente novamente.","error");
+   }
+   throw error;
+  }
+ })();
+ pickupAvailabilityRequests.set(cacheKey,request);
+ try{await request}catch(_){}finally{pickupAvailabilityRequests.delete(cacheKey)}
 }
 
 function renderOrders(){
@@ -216,9 +358,15 @@ function renderOrders(){
   const paid=o.paymentStatus==="paid";
   const fulfillmentLabel=o.fulfillmentMethod==="pickup"?"Retirada no local":o.fulfillmentMethod==="local_delivery"?"Entrega em Curitiba":"";
   return '<article class="order"><div class="order-head"><div><h3>Pedido '+esc(o.orderId||o.id)+'</h3><div class="muted">Realizado em '+dateOf(o.createdAt)+(o.origin==="presencial"||o.origin==="encomenda_presencial"?" · Atendimento presencial":"")+'</div></div><span class="tag '+cls+'">'+label+'</span></div>'+(fulfillmentLabel?'<p class="muted" style="margin-top:10px">Recebimento: '+fulfillmentLabel+'</p>':"")+timeline(displayStatus)+'<div class="order-body"><div class="items">'+(rows||'<span class="muted">Itens não informados.</span>')+'</div><div><div class="total">'+total+'</div><div class="muted" style="text-align:right;margin-top:5px">'+(paid?"Pagamento confirmado":o.paymentStatus==="pending_payment"?"Aguardando pagamento":"Pagamento: "+esc(o.paymentStatus||"A combinar"))+'</div></div></div>'+(o.paymentMethod?'<p class="muted" style="margin-top:10px">Forma de pagamento: '+esc(o.paymentMethod)+'</p>':"")+(o.shippingStatus?'<p class="muted">Frete: '+esc(o.shippingStatus==="quoted"?"Cotado":o.shippingStatus==="free"?"Sem frete":"Em atualização")+'</p>':"")+renderPickupPanel(o)+'</article>';
- }).join("");renderReceipts();renderNotifications();
+ }).join("");
+ sorted.forEach(order=>{
+  const appointment=order.pickupAppointment||{};
+  if(order.status==="pronto_retirada"&&["pendente_confirmacao","confirmada","agendada"].includes(String(appointment.status||""))&&appointment.date&&pickupApiUrl&&pickupScheduleEnabled){
+   loadPickupSlots(order.id,String(appointment.date),String(appointment.time||""),false);
+  }
+ });
+ renderReceipts();renderNotifications();
 }
-
 function renderReceipts(){
  const rows=orders.filter(o=>o.receiptUrl||o.receiptURL||o.paymentProofUrl||o.proofUrl||o.paymentStatus||o.paymentMethod);
  if(!rows.length){$("receiptsList").innerHTML='<div class="empty">Ainda não há registros de pagamento nos seus pedidos.</div>';return}
@@ -283,15 +431,15 @@ $("markNotifications").addEventListener("click",()=>{$("#notificationsList").que
 $("ordersList").addEventListener("click",async event=>{
  const monthButton=event.target.closest("[data-pickup-month]");
  if(monthButton){
-  const orderId=monthButton.dataset.orderId,calendar=$("pickup-calendar-"+orderId);if(!calendar)return;
+  const orderId=monthButton.dataset.orderId,calendar=$("pickup-calendar-"+orderId);
+  if(!calendar)return;
   const step=Number(monthButton.dataset.pickupMonth)||0,parts=calendar.dataset.month.split("-").map(Number);
   const next=new Date(parts[0],parts[1]-1+step,1,12),month=next.getFullYear()+"-"+String(next.getMonth()+1).padStart(2,"0");
-  const selected=calendar.dataset.selectedDate&&calendar.dataset.selectedDate.slice(0,7)===month?calendar.dataset.selectedDate:"";
-  calendar.outerHTML=pickupCalendarMarkup(orderId,month,selected);
+  calendar.outerHTML=pickupCalendarMarkup(orderId,month,"");
   const slots=$("pickup-slots-"+orderId),book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');
-  if(slots){slots.dataset.selectedTime="";slots.innerHTML='<div class="pickup-placeholder">Selecione um dia para consultar os horários.</div>'}
-  if(book)book.disabled=true;
-  const selection=$("pickup-selection-"+orderId);if(selection)selection.textContent=selected?"Data selecionada: "+selected.split("-").reverse().join("/"):"Selecione uma data no calendário";
+  if(slots){slots.dataset.selectedTime="";slots.innerHTML='<div class="pickup-placeholder">Escolha um dia para consultar os horários.</div>'}
+  if(book){book.disabled=true;book.textContent="Solicitar horário"}
+  const selection=$("pickup-selection-"+orderId);if(selection)selection.textContent="Nenhuma data escolhida";
   const status=$("pickup-status-"+orderId);if(status){status.textContent="";status.className="pickup-status"}
   return;
  }
@@ -300,64 +448,65 @@ $("ordersList").addEventListener("click",async event=>{
  if(dayButton){
   const orderId=dayButton.dataset.orderId,date=dayButton.dataset.pickupDay,calendar=$("pickup-calendar-"+orderId);
   if(!calendar)return;
-  calendar.dataset.selectedDate=date;
   calendar.outerHTML=pickupCalendarMarkup(orderId,calendar.dataset.month,date);
-  const selection=$("pickup-selection-"+orderId);if(selection)selection.textContent="Data selecionada: "+date.split("-").reverse().join("/");
-  const slots=$("pickup-slots-"+orderId),book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');
-  if(slots){slots.dataset.selectedTime="";slots.innerHTML='<div class="pickup-placeholder">Buscando horários disponíveis...</div>'}
-  if(book)book.disabled=true;
-  const status=$("pickup-status-"+orderId);if(status){status.textContent="Consultando horários para "+date.split("-").reverse().join("/")+"…";status.className="pickup-status loading"}
-  try{
-   const user=auth.currentUser;if(!user)throw new Error("Entre novamente na sua conta.");
-   const idToken=await user.getIdToken();
-   const result=await callPickupApi(pickupApiUrl,{action:"availability",orderDocId:orderId,date:date,idToken:idToken});
-   const latestCalendar=$("pickup-calendar-"+orderId);
-   if(!latestCalendar||latestCalendar.dataset.selectedDate!==date)return;
-   if(!Array.isArray(result.slots))throw new Error("A API não retornou uma lista de horários válida.");
-   if(slots){
-    slots.innerHTML=result.slots.length?result.slots.map(time=>'<button type="button" class="pickup-slot" data-pickup-time="'+esc(time)+'" data-order-id="'+esc(orderId)+'">'+esc(time)+'</button>').join(""):'<div class="pickup-placeholder">Não há horários livres nesta data. Escolha outro dia no calendário.</div>';
-   }
-   if(status){status.textContent=result.slots.length?result.slots.length+" horário(s) disponível(is). Selecione um para continuar.":"Nenhum horário livre nesta data.";status.className="pickup-status"}
-  }catch(error){
-   const latestCalendar=$("pickup-calendar-"+orderId);
-   if(latestCalendar&&latestCalendar.dataset.selectedDate===date){
-    if(slots)slots.innerHTML='<div class="pickup-placeholder">Não foi possível carregar os horários. Selecione novamente o dia para tentar outra vez.</div>';
-    if(status){status.textContent=error.message||"Falha ao consultar horários.";status.className="pickup-status error"}
-   }
-  }
+  const selection=$("pickup-selection-"+orderId);if(selection)selection.textContent=pickupLongDate(date);
+  const slots=$("pickup-slots-"+orderId);
+  if(slots)slots.dataset.selectedTime="";
+  await loadPickupSlots(orderId,date,"",true);
+  return;
+ }
+
+ const retryButton=event.target.closest("[data-pickup-retry]");
+ if(retryButton){
+  const orderId=retryButton.dataset.orderId,calendar=$("pickup-calendar-"+orderId);
+  if(calendar&&calendar.dataset.selectedDate)await loadPickupSlots(orderId,calendar.dataset.selectedDate,"",true);
   return;
  }
 
  const slotButton=event.target.closest("[data-pickup-time]");
  if(slotButton){
-  const orderId=slotButton.dataset.orderId,slots=$("pickup-slots-"+orderId);if(!slots)return;
-  slots.querySelectorAll("[data-pickup-time]").forEach(button=>button.classList.toggle("selected",button===slotButton));
+  const orderId=slotButton.dataset.orderId,slots=$("pickup-slots-"+orderId),box=$("pickup-box-"+orderId);
+  if(!slots)return;
+  slots.querySelectorAll("[data-pickup-time]").forEach(button=>{
+   const selected=button===slotButton;
+   button.classList.toggle("selected",selected);
+   button.setAttribute("aria-pressed",selected?"true":"false");
+  });
   slots.dataset.selectedTime=slotButton.dataset.pickupTime;
-  const book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');if(book)book.disabled=false;
-  const status=$("pickup-status-"+orderId);if(status){status.textContent="Horário selecionado: "+slotButton.dataset.pickupTime;status.className="pickup-status"}
+  const currentSlot=box?.dataset.currentSlot||"",same=!!currentSlot&&currentSlot===(( $("pickup-calendar-"+orderId)?.dataset.selectedDate||"")+"|"+slots.dataset.selectedTime);
+  const book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');
+  if(book){book.disabled=same;book.textContent=same?"Horário já solicitado":(currentSlot?"Alterar horário":"Solicitar horário")}
+  const status=$("pickup-status-"+orderId);if(status){status.textContent=same?"Esse horário já está solicitado para seu pedido.":"Horário selecionado: "+slotButton.dataset.pickupTime;status.className="pickup-status"}
   return;
  }
 
- const button=event.target.closest("[data-pickup-action]");if(!button)return;
- const action=button.dataset.pickupAction,orderId=button.dataset.orderId,status=$("pickup-status-"+orderId),calendar=$("pickup-calendar-"+orderId),slots=$("pickup-slots-"+orderId);
+ const button=event.target.closest("[data-pickup-action]");
+ if(!button)return;
+ const action=button.dataset.pickupAction,orderId=button.dataset.orderId;
+ const status=$("pickup-status-"+orderId),calendar=$("pickup-calendar-"+orderId),slots=$("pickup-slots-"+orderId);
  const setMessage=(message,kind)=>{if(status){status.textContent=message;status.className="pickup-status"+(kind?" "+kind:"")}};
- if(action==="book"&&(!calendar||!calendar.dataset.selectedDate||!slots||!slots.dataset.selectedTime)){setMessage("Escolha um dia no calendário e depois selecione um horário.", "error");return}
+ if(action==="book"&&(!calendar||!calendar.dataset.selectedDate||!slots||!slots.dataset.selectedTime)){setMessage("Escolha um dia e depois um horário disponível.","error");return}
  if(action==="cancel"&&!confirm("Deseja cancelar este agendamento? O horário será liberado para outro cliente."))return;
  const originalText=button.textContent;
  button.disabled=true;button.textContent=action==="book"?"Enviando solicitação…":"Cancelando…";setMessage("Conectando ao serviço de agendamento…","loading");
  try{
-  const user=auth.currentUser;if(!user)throw new Error("Entre novamente na sua conta.");
-  const idToken=await user.getIdToken();
+  let result;
   if(action==="book"){
-   const result=await callPickupApi(pickupApiUrl,{action:"book",orderDocId:orderId,date:calendar.dataset.selectedDate,time:slots.dataset.selectedTime,idToken:idToken});
-   setMessage(result.alreadyBooked?"Este horário já estava reservado para seu pedido.":"Solicitação enviada! Você receberá um e-mail quando a loja confirmar.", "");
-   if(result.emailSent===false&&!result.alreadyBooked)setMessage("Horário reservado, mas não foi possível enviar o e-mail de aviso.", "error");
+   result=await pickupApiRequest({action:"book",orderDocId:orderId,date:calendar.dataset.selectedDate,time:slots.dataset.selectedTime});
+   setMessage(result.alreadyBooked?"Esse horário já estava reservado para o seu pedido.":"Solicitação enviada! Você receberá um e-mail quando a loja confirmar.","");
+   if(result.emailSent===false&&!result.alreadyBooked)setMessage("O horário foi reservado, mas não foi possível enviar o e-mail de aviso.","error");
   }else if(action==="cancel"){
-   await callPickupApi(pickupApiUrl,{action:"cancel",orderDocId:orderId,idToken:idToken});
+   await pickupApiRequest({action:"cancel",orderDocId:orderId});
    setMessage("Agendamento cancelado e horário liberado.","");
   }
- }catch(error){setMessage(error.message||"Não foi possível concluir a operação.","error")}
- finally{button.disabled=false;button.textContent=originalText}
+  pickupAvailabilityCache.clear();
+ }catch(error){
+  setMessage(error.message||"Não foi possível concluir a operação.","error");
+ }finally{
+  button.disabled=false;
+  if(action==="book")button.textContent="Solicitação enviada";
+  else button.textContent=originalText;
+ }
 });
 
 document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));["orders","requests","receipts","wallet","notifications","profile","help"].forEach(k=>$(k+"Panel").classList.toggle("active",k===b.dataset.tab))}));

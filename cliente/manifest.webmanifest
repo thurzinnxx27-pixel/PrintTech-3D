@@ -1,0 +1,19 @@
+{
+  "id": "/PrintTech-3D/cliente/",
+  "start_url": "/PrintTech-3D/cliente/",
+  "scope": "/PrintTech-3D/cliente/",
+  "name": "PrintTech Cliente",
+  "short_name": "PrintTech Cliente",
+  "lang": "pt-BR",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

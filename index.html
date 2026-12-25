@@ -5635,6 +5635,7 @@ window.processPickupQrValue=async function(value){
   const parsed=parsePickupQrValue(value);
   const idToken=await currentUser.getIdToken(true);
   let data;
+  let keepCustomerScan=false;
   if(parsed.type==="customer"){
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupQr",qrData:parsed.raw,idToken:idToken});
    activePickupScan={...data,qrToken:parsed.qrToken,customerQrVerified:true,bagQrVerified:false,scannedBagCode:""};
@@ -5642,6 +5643,7 @@ window.processPickupQrValue=async function(value){
    setPickupScannerStatus("QR do cliente validado. Agora escaneie o QR Code impresso na sacola deste pedido.","success");
   }else if(parsed.type==="bag"){
    if(!activePickupScan||!activePickupScan.customerQrVerified||!activePickupScan.orderDocId)throw new Error("Primeiro escaneie o QR Code que o cliente está mostrando no celular. Depois leia o QR da sacola.");
+   keepCustomerScan=true;
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupBagCode",bagCode:parsed.bagCode,expectedOrderDocId:activePickupScan.orderDocId,idToken:idToken});
    if(String(data.orderDocId)!==String(activePickupScan.orderDocId))throw new Error("Esta sacola não pertence ao pedido apresentado pelo cliente.");
    activePickupScan={...activePickupScan,bagQrVerified:true,scannedBagCode:parsed.bagCode};
@@ -5654,7 +5656,7 @@ window.processPickupQrValue=async function(value){
    setPickupScannerStatus("Código do cliente localizado. Agora escaneie o QR Code da sacola correspondente.","success");
   }
  }catch(error){
-  activePickupScan=null;
+  if(!keepCustomerScan)activePickupScan=null;
   resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⚠️</span><strong>Não foi possível localizar a retirada</strong><small>'+esc(error.message||"Confira o QR Code e tente novamente.")+'</small></div>';
   setPickupScannerStatus(error.message||"Falha ao validar o código.","error");
  }

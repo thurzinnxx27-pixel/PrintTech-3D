@@ -5457,13 +5457,34 @@ function renderAdminOrders() {
   }).join("");
 }
 window.renderAdminOrders = renderAdminOrders;
+function buildOrderStatusWhatsAppMessage(order, status, id) {
+  const customerName = String(order.customer?.name || "").trim();
+  const firstName = customerName ? customerName.split(/\s+/)[0] : "tudo bem";
+  const orderNumber = order.orderId || id;
+
+  const messages = {
+    novo: "Recebi seu pedido e já está tudo registrado por aqui! 😊 Vou conferir os detalhes e, assim que ele avançar para a próxima etapa, aviso você.",
+    producao: "Passando para contar que seu pedido já entrou em produção! 🛠️ Estou preparando tudo com bastante cuidado e aviso você assim que tiver uma nova atualização.",
+    pronto_retirada: "Tenho uma ótima notícia: seu pedido já está prontinho para retirada! 🎉 Entre na Área do Cliente da PrintTech 3D e escolha o dia e o horário que forem melhores para você. Depois, vou confirmar seu agendamento.",
+    enviado: "Boa notícia: seu pedido já foi enviado e está a caminho! 🚚 Assim que tiver mais alguma atualização sobre a entrega, aviso você por aqui.",
+    concluido: "Seu pedido foi marcado como concluído! 💚 Espero que tenha chegado tudo certinho e que você goste muito do resultado. Obrigado por confiar no meu trabalho!"
+  };
+
+  const body = messages[status] || ("Seu pedido teve uma atualização: " + (STATUS[status]?.label || status) + ".");
+  return "Oi, " + firstName + "! 😊\\n\\n" +
+    body + "\\n\\n" +
+    "Qualquer dúvida ou se precisar de alguma coisa, pode falar comigo por aqui. 💚\\n\\n" +
+    "Arthur | PrintTech 3D";
+}
+
 window.setOrderStatus = async function (id, status) {
   if (!STATUS[status] || !(await userIsAdmin())) return;
   try {
     await updateDoc(doc(db, "orders", id), { status, updatedAt: serverTimestamp() });
     const order = orders.find(item => item.id === id);
     if (order) {
-      const link = waLink(order.customer?.phone, `Olá, ${(order.customer?.name || "Cliente").split(" ")[0]}! Seu pedido ${order.orderId || id} foi atualizado para: ${STATUS[status].label}.`);
+      const message = buildOrderStatusWhatsAppMessage(order, status, id);
+      const link = waLink(order.customer?.phone, message);
       if (link) window.open(link, "_blank", "noopener,noreferrer");
     }
   } catch (error) { alert(firebaseMessage(error)); }
@@ -5497,7 +5518,12 @@ window.setShippingFee = async function (id) {
       paymentStatus: "pending_payment",
       updatedAt: serverTimestamp()
     });
-    const message = `Olá, ${order.customer?.name || "Cliente"}! O frete do pedido ${order.orderId || id} ficou em ${fmt(fee)}. O total final é ${fmt(total)}. Chave Pix: ${CONFIG.pixKey}.`;
+    const firstName = String(order.customer?.name || "").trim().split(/\s+/)[0] || "tudo bem";
+    const message = "Oi, " + firstName + "! 😊\\n\\n" +
+      "Já calculei o frete do seu pedido " + (order.orderId || id) + ". O valor ficou em " + fmt(fee) + " e o total do pedido é " + fmt(total) + ".\\n\\n" +
+      "Para seguir com o pedido, o pagamento pode ser feito pela chave Pix: " + CONFIG.pixKey + ". Quando fizer, me envie o comprovante por aqui para eu confirmar tudo.\\n\\n" +
+      "Se tiver alguma dúvida, é só me chamar. 💚\\n\\n" +
+      "Arthur | PrintTech 3D";
     const link = waLink(order.customer?.phone, message);
     if (link) window.open(link, "_blank", "noopener,noreferrer");
     showToast("Frete salvo e cliente pronto para ser avisado.");

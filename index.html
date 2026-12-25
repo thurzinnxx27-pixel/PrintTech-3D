@@ -2178,8 +2178,11 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   </div>
   <div class="cart-body hidden" id="cart-step-2">
     <form id="checkout-form">
+      <label class="field"><span>Como você deseja receber seu pedido? *</span><select id="c-fulfillment" required onchange="setFulfillmentMethod(this.value)"><option value="">Escolha uma opção</option><option value="pickup">Retirar no local</option><option value="local_delivery">Receber em casa (somente Santa Quitéria, Curitiba)</option></select></label>
+      <div id="fulfillment-help" style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Escolha retirada ou entrega para continuar.</div>
       <label class="field"><span>Nome completo *</span><input id="c-name" required placeholder="João Silva"></label>
       <label class="field"><span>WhatsApp para contato *</span><input id="c-phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" oninput="maskPhone(this)"></label>
+      <div id="delivery-address-fields" class="hidden">
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <label class="field"><span>CEP *</span><input id="c-cep" required placeholder="00000-000" oninput="maskCEP(this); scheduleShippingQuote()" autocomplete="postal-code"></label>
         <label class="field"><span>Estado (UF) *</span><input id="c-state" required placeholder="PR" maxlength="2" style="text-transform:uppercase"></label>
@@ -2196,7 +2199,8 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
         <label class="field"><span>Bairro *</span><input id="c-neighborhood" required placeholder="Centro"></label>
-        <label class="field"><span>Cidade *</span><input id="c-city" required placeholder="São Paulo"></label>
+        <label class="field"><span>Cidade *</span><input id="c-city" required placeholder="Curitiba"></label>
+      </div>
       </div>
       <label class="field"><span>Forma de pagamento</span><select id="c-payment"><option>Pix</option></select></label>
       <label class="field"><span>Observações</span><textarea id="c-notes" placeholder="Cor desejada, prazo, etc."></textarea></label>
@@ -4161,10 +4165,39 @@ window.calculateShipping = function () {
 };
 window.selectShippingOption = function () {};
 
+window.setFulfillmentMethod = function(method) {
+  const addressFields = byId("delivery-address-fields");
+  const help = byId("fulfillment-help");
+  const isDelivery = method === "local_delivery";
+  addressFields.classList.toggle("hidden", !isDelivery);
+  ["c-cep","c-state","c-street","c-number","c-neighborhood","c-city"].forEach(id => {
+    const field = byId(id);
+    if (field) field.required = isDelivery;
+  });
+  if (help) help.textContent = method === "pickup"
+    ? "Você poderá escolher o dia e horário da retirada quando o pedido estiver pronto."
+    : method === "local_delivery"
+      ? "Entrega disponível exclusivamente no bairro Santa Quitéria, em Curitiba. O dia será combinado quando o pedido estiver pronto."
+      : "Escolha retirada ou entrega para continuar.";
+};
 async function submitOrder() {
   if (!currentUser || !cart.length) return;
   const form = byId("checkout-form");
   if (!form.checkValidity()) { form.reportValidity(); return; }
+  const fulfillmentMethod = byId("c-fulfillment").value;
+  if (!["pickup","local_delivery"].includes(fulfillmentMethod)) {
+    alert("Escolha como deseja receber seu pedido.");
+    return;
+  }
+  if (fulfillmentMethod === "local_delivery") {
+    const normalizeArea = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
+    const neighborhood = normalizeArea(byId("c-neighborhood").value);
+    const city = normalizeArea(byId("c-city").value);
+    if (neighborhood !== "santa quiteria" || city !== "curitiba") {
+      alert("A entrega está disponível somente no bairro Santa Quitéria, em Curitiba. Para outros locais, escolha retirar no local.");
+      return;
+    }
+  }
   const button = byId("cart-primary-btn");
   button.disabled = true;
   button.innerHTML = '<span class="spinner"></span> Enviando pedido...';
@@ -4209,6 +4242,8 @@ async function submitOrder() {
       orderId,
       userId: currentUser.uid,
       customer,
+      fulfillmentMethod,
+      fulfillmentRegion: fulfillmentMethod === "local_delivery" ? "Santa Quitéria, Curitiba" : null,
       items: orderItems,
       productIds: [...new Set(orderItems.map(item => item.productId).filter(Boolean))],
       subtotal: roundMoney(subtotal),
@@ -4240,6 +4275,7 @@ async function submitOrder() {
     byId("coupon-area").style.display = "block";
     byId("coupon-message").textContent = "";
     byId("checkout-form").reset();
+    window.setFulfillmentMethod("");
     renderCart();
     renderReceipt(result, customer);
     setCartStep(3);
@@ -5123,6 +5159,7 @@ function renderAdminOrders() {
     const customer = order.customer || {};
     const address = customer.address || [customer.street, customer.number, customer.neighborhood, customer.city, customer.state, customer.cep].filter(Boolean).join(", ");
     const shippingPending = order.shippingFee === null || order.shippingFee === undefined;
+    const fulfillmentLabel = order.fulfillmentMethod === "pickup" ? "Retirada no local" : order.fulfillmentMethod === "local_delivery" ? "Entrega · Santa Quitéria" : "";
     const totalLabel = shippingPending ? `${fmt(order.amountBeforeShipping ?? order.total)} + frete a cotar` : fmt(order.total);
     const paymentLabel = order.paymentStatus === "paid" ? "Pagamento confirmado" : order.paymentStatus === "awaiting_shipping_quote" ? "Aguardando cotação do frete" : "Aguardando Pix";
     const shippingLabel = order.shippingCarrier ? `${order.shippingCarrier}${order.shippingService ? ` · ${order.shippingService}` : ""}` : "";
@@ -5146,7 +5183,7 @@ function renderAdminOrders() {
     const paidButton = !shippingPending && order.paymentStatus !== "paid" && order.total !== null && order.total !== undefined
       ? `<button class="btn btn-outline btn-sm" onclick="confirmPayment('${esc(order.id)}')">Confirmar Pix</button>` : "";
     return `<article class="order-card"><div class="order-top"><div><span class="order-id">${esc(order.orderId || order.id)}${order.origin === "presencial" ? " · VENDA PRESENCIAL" : ""}</span><span class="order-date">${date}</span></div><span class="badge ${status.cls}">${status.label}</span></div>
-      <div class="order-customer"><strong>${esc(customer.name || "Cliente")}</strong> · ${esc(customer.phone || "Sem telefone")}<div class="muted" style="margin-top:4px;font-size:13px;color:var(--text)">Endereço: ${esc(address || "Não informado")}</div>${shippingLabel ? `<div class="muted" style="margin-top:4px;font-size:12px">Frete: ${esc(shippingLabel)}${shippingTimeLabel}</div>` : ""}<div class="muted" style="margin-top:4px;font-size:12px">${paymentLabel}</div></div>
+      <div class="order-customer"><strong>${esc(customer.name || "Cliente")}</strong> · ${esc(customer.phone || "Sem telefone")}<div class="muted" style="margin-top:4px;font-size:13px;color:var(--text)">Recebimento: ${esc(fulfillmentLabel || "Não informado")}</div>${order.fulfillmentMethod === "local_delivery" ? `<div class="muted" style="margin-top:4px;font-size:13px;color:var(--text)">Endereço de entrega: ${esc(address || "Não informado")}</div>` : ""}${shippingLabel ? `<div class="muted" style="margin-top:4px;font-size:12px">Frete: ${esc(shippingLabel)}${shippingTimeLabel}</div>` : ""}<div class="muted" style="margin-top:4px;font-size:12px">${paymentLabel}</div></div>
       <ul class="order-items">${itemHTML}</ul><div class="order-foot"><div><strong>Total: ${totalLabel}</strong><div style="margin-top:6px">${shippingButton}</div></div>
       <div class="order-actions"><select aria-label="Status do pedido" onchange="setOrderStatus('${esc(order.id)}', this.value)">${Object.entries(STATUS).map(([key, value]) => `<option value="${key}" ${order.status === key ? "selected" : ""}>${value.label}</option>`).join("")}</select>${paidButton}${wa ? `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}<button class="icon-btn danger" onclick="deleteOrder('${esc(order.id)}')" aria-label="Excluir pedido">🗑</button></div></div></article>`;
   }).join("");

@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#123b2b">
+<meta name="application-name" content="PrintTech Embalagem">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PrintTech Embalagem">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg">
 <title>Central de Embalagem · PrintTech 3D</title>
 <style>
 :root{color-scheme:light;--green:#079b49;--green-dark:#067c3b;--green-soft:#eaf7ef;--bg:#f5f7f6;--surface:#fff;--text:#0f1419;--muted:#667085;--border:#e6e9ee;--radius:18px;--shadow-sm:0 2px 8px rgba(16,24,40,.045);--shadow-md:0 12px 30px rgba(16,24,40,.075);--shadow-lg:0 28px 70px rgba(16,24,40,.16)}
@@ -221,7 +228,15 @@ function printOne(order,itemIndex,unitIndex){
  if(!data.img){alert("O QR Code ainda não foi gerado. Aguarde um instante e tente novamente.");return;}
  const popup=window.open("","_blank","width=520,height=620");
  if(!popup){alert("Permita a abertura de pop-ups para imprimir a etiqueta.");return;}
- popup.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Etiqueta '+esc(data.order)+'</title><style>body{font:14px Arial;margin:0;padding:16px}.label{width:76mm;min-height:45mm;border:1px dashed #999;padding:8mm;display:flex;gap:10px;align-items:center}.qr{width:28mm;height:28mm;object-fit:contain}.info{min-width:0}.brand{font-size:10px;font-weight:bold;letter-spacing:1px;color:#167344}.order{font-size:18px;font-weight:bold;margin:5px 0}.product{font-size:14px;font-weight:bold;overflow-wrap:anywhere}.small{font-size:10px;color:#555;margin-top:4px}@media print{body{padding:0}.label{border:0}}</style><body><div class="label"><img class="qr" src="'+data.img+'"><div class="info"><div class="brand">PRINTTECH 3D</div><div class="order">PEDIDO '+esc(data.order)+'</div><div class="product">'+esc(data.product)+'</div><div class="small">Unidade '+data.unit+' de '+data.qty+(data.color?" · "+esc(data.color):"")+'</div><div class="small">'+esc(data.customer)+'</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');
+ popup.document.write('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Etiqueta '+esc(data.order)+'</title><style>body{font:14px Arial;margin:0;padding:16px}.label{width:76mm;min-height:45mm;border:1px dashed #999;padding:8mm;display:flex;gap:10px;align-items:center}.qr{width:28mm;height:28mm;object-fit:contain}.info{min-width:0}.brand{font-size:10px;font-weight:bold;letter-spacing:1px;color:#167344}.order{font-size:18px;font-weight:bold;margin:5px 0}.product{font-size:14px;font-weight:bold;overflow-wrap:anywhere}.small{font-size:10px;color:#555;margin-top:4px}@media print{body{padding:0}.label{border:0}}</style><body><div class="label"><img class="qr" src="'+data.img+'"><div class="info"><div class="brand">PRINTTECH 3D</div><div class="order">PEDIDO '+esc(data.order)+'</div><div class="product">'+esc(data.product)+'</div><div class="small">Unidade '+data.unit+' de '+data.qty+(data.color?" · "+esc(data.color):"")+'</div><div class="small">'+esc(data.customer)+'</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script><script>
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js", { scope: "./" })
+      .catch(error => console.error("Falha ao preparar o aplicativo:", error));
+  });
+}
+</script>
+</body></html>');
  popup.document.close();
 }
 function printLabel(qrId){

@@ -33,6 +33,7 @@
  </section>
 </main>
 <div id="print-root" class="hidden"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
@@ -229,6 +230,6 @@ el("refresh").addEventListener("click",()=>{if(currentUser)startOrders();});
 document.querySelectorAll(".tab").forEach(button=>button.addEventListener("click",()=>{activeTab=button.dataset.tab;setTabs();render();}));
 window.addEventListener("beforeunload",()=>{if(unsubscribe)unsubscribe();});
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+
 </body>
 </html>

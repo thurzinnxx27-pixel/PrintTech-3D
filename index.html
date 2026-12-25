@@ -2093,7 +2093,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
               </div>
               <div id="pickup-scanner-status" class="pickup-scanner-status" role="status" aria-live="polite">A câmera precisa de permissão do navegador.</div>
               <div class="pickup-manual-divider"><span>OU INFORME O CÓDIGO</span></div>
-              <label class="field"><span>Código de retirada (8 caracteres)</span><input id="pickup-manual-code" type="text" maxlength="8" placeholder="Ex.: A4B82C1D" autocomplete="off" autocapitalize="characters"></label>
+              <label class="field"><span>Código do cliente (8 caracteres)</span><input id="pickup-manual-code" type="text" maxlength="8" placeholder="Ex.: A4B82C1D" autocomplete="off" autocapitalize="characters"></label>
               <button class="btn btn-outline pickup-manual-button" type="button" onclick="lookupPickupManualCode()">Localizar pedido pelo código</button>
             </section>
             <section class="pickup-scanner-card pickup-scanner-result-card">
@@ -5545,8 +5545,8 @@ window.startPickupQrScanner=async function(){
     if(pickupQrBusy)return;
     pickupQrBusy=true;
     try{
-     await stopPickupQrScanner();
-     await processPickupQrValue(decodedText);
+     await window.stopPickupQrScanner();
+     await window.processPickupQrValue(decodedText);
     }finally{pickupQrBusy=false;}
    },
    ()=>{}
@@ -5574,7 +5574,7 @@ function parsePickupQrValue(value){
  let match=raw.match(/^PRINTTECH3D\|PICKUP\|([^|]+)\|([a-f0-9]{64})$/i);
  if(match)return {type:"customer",orderDocId:match[1],qrToken:match[2].toLowerCase(),raw:raw};
  match=raw.match(/^PRINTTECH3D\|BAG\|([A-F0-9]{8})$/i);
- if(match)return {type:"bag",pickupCode:match[1].toUpperCase(),raw:raw};
+ if(match)return {type:"bag",bagCode:match[1].toUpperCase(),raw:raw};
  if(/^[A-F0-9]{8}$/i.test(raw))return {type:"code",pickupCode:raw.toUpperCase(),raw:raw};
  throw new Error("Esse QR ou código não pertence ao sistema de retirada da PrintTech 3D.");
 }
@@ -5591,9 +5591,12 @@ window.processPickupQrValue=async function(value){
   if(parsed.type==="customer"){
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupQr",qrData:parsed.raw,idToken:idToken});
    activePickupScan={...data,qrToken:parsed.qrToken,customerQrVerified:true};
+  }else if(parsed.type==="bag"){
+   data=await callPickupApi(pickupApiUrl,{action:"adminLookupBagCode",bagCode:parsed.bagCode,idToken:idToken});
+   activePickupScan={...data,qrToken:"",customerQrVerified:false};
   }else{
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupCode",pickupCode:parsed.pickupCode,idToken:idToken});
-   activePickupScan={...data,qrToken:"",customerQrVerified:false};
+   activePickupScan={...data,qrToken:data.qrToken,customerQrVerified:true};
   }
   renderPickupScannerResult();
   if(activePickupScan.customerQrVerified)setPickupScannerStatus("QR do cliente validado. Confira os produtos antes de entregar.","success");
@@ -5607,8 +5610,8 @@ window.processPickupQrValue=async function(value){
 window.lookupPickupManualCode=async function(){
  const input=byId("pickup-manual-code");
  const value=String(input?.value||"").trim().toUpperCase();
- if(!value){setPickupScannerStatus("Digite o código de 8 caracteres que aparece no QR Code ou na etiqueta.","error");return;}
- await processPickupQrValue(value);
+ if(!value){setPickupScannerStatus("Digite o código de retirada que aparece na Área do Cliente ou no e-mail de confirmação.","error");return;}
+ await window.processPickupQrValue(value);
 };
 function renderPickupScannerResult(){
  const target=byId("pickup-scanner-result"),item=activePickupScan;
@@ -5627,7 +5630,7 @@ function renderPickupScannerResult(){
    '<div class="pickup-lookup-customer"><strong>'+esc(item.customerName)+'</strong><span>'+esc(item.customerPhone||item.customerEmail||"Contato não cadastrado")+'</span></div>'+
    '<div class="pickup-lookup-datetime"><div class="pickup-lookup-info"><small>DATA AGENDADA</small><strong>'+esc(date)+'</strong></div><div class="pickup-lookup-info"><small>HORÁRIO</small><strong>'+esc(item.time||"—")+'</strong></div></div>'+
    '<div class="pickup-lookup-items"><h5>Itens da encomenda</h5>'+itemsHtml+'</div>'+
-   '<div class="pickup-lookup-code"><span>CÓDIGO DA SACOLA</span><strong>'+esc(item.pickupCode||"—")+'</strong></div>'+
+   '<div class="pickup-lookup-code"><span>CÓDIGO DA SACOLA</span><strong>'+esc(item.bagCode||"—")+'</strong></div>'+
    '<div class="pickup-lookup-actions">'+
     '<button class="btn pickup-lookup-print" type="button" onclick="printPickupBagLabel()">🖨️ Imprimir etiqueta da sacola</button>'+
     '<button class="btn btn-primary" type="button" onclick="completePickupFromScanner()" '+(item.customerQrVerified?"":"disabled")+'>✓ Confirmar entrega ao cliente</button>'+
@@ -5674,7 +5677,7 @@ window.printPickupBagLabel=async function(){
  try{
   await ensurePickupQrLibraryAdmin();
   const holder=document.createElement("div");
-  new window.QRCode(holder,{text:"PRINTTECH3D|BAG|"+item.pickupCode,width:190,height:190,colorDark:"#111111",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+  new window.QRCode(holder,{text:"PRINTTECH3D|BAG|"+item.bagCode,width:190,height:190,colorDark:"#111111",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
   await new Promise(resolve=>setTimeout(resolve,80));
   const canvas=holder.querySelector("canvas"),img=holder.querySelector("img");
   const qrSrc=canvas?canvas.toDataURL("image/png"):img?.src;
@@ -5682,7 +5685,7 @@ window.printPickupBagLabel=async function(){
   const popup=window.open("","_blank","width=600,height=700");
   if(!popup)throw new Error("O navegador bloqueou a janela de impressão. Permita pop-ups para este site.");
   popup.document.open();
-  popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta '+esc(item.orderNumber)+'</title><style>@page{size:80mm 55mm;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#111}.label{width:74mm;min-height:48mm;display:flex;align-items:center;gap:4mm;padding:2mm}.qr{width:32mm;height:32mm;object-fit:contain}.copy{min-width:0}.brand{font-size:9pt;font-weight:800;letter-spacing:.04em}.order{font-size:13pt;font-weight:800;margin:3mm 0 1mm}.name{font-size:9pt;margin-bottom:2mm}.code-label{font-size:7pt;color:#555;font-weight:700;letter-spacing:.08em}.code{font-size:17pt;font-weight:900;letter-spacing:.12em;margin-top:1mm}.note{font-size:6.5pt;color:#555;margin-top:2mm}</style></head><body><div class="label"><img class="qr" src="'+qrSrc+'"><div class="copy"><div class="brand">PRINTTECH 3D</div><div class="order">'+esc(item.orderNumber)+'</div><div class="name">'+esc(item.customerName)+'</div><div class="code-label">CÓDIGO DA SACOLA</div><div class="code">'+esc(item.pickupCode)+'</div><div class="note">Etiqueta de identificação da encomenda</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
+  popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta '+esc(item.orderNumber)+'</title><style>@page{size:80mm 55mm;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#111}.label{width:74mm;min-height:48mm;display:flex;align-items:center;gap:4mm;padding:2mm}.qr{width:32mm;height:32mm;object-fit:contain}.copy{min-width:0}.brand{font-size:9pt;font-weight:800;letter-spacing:.04em}.order{font-size:13pt;font-weight:800;margin:3mm 0 1mm}.name{font-size:9pt;margin-bottom:2mm}.code-label{font-size:7pt;color:#555;font-weight:700;letter-spacing:.08em}.code{font-size:17pt;font-weight:900;letter-spacing:.12em;margin-top:1mm}.note{font-size:6.5pt;color:#555;margin-top:2mm}</style></head><body><div class="label"><img class="qr" src="'+qrSrc+'"><div class="copy"><div class="brand">PRINTTECH 3D</div><div class="order">'+esc(item.orderNumber)+'</div><div class="name">'+esc(item.customerName)+'</div><div class="code-label">CÓDIGO DA SACOLA</div><div class="code">'+esc(item.bagCode)+'</div><div class="note">Etiqueta de identificação da encomenda</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
   popup.document.close();
  }catch(error){setPickupScannerStatus(error.message||"Não foi possível imprimir a etiqueta.","error");}
 };

@@ -260,7 +260,7 @@ function adminConfirmPickup_(body, user) {
     const current = order.pickupAppointment;
     if (!isActiveAppointment_(current)) throw new Error("Não existe um horário ativo para confirmar.");
 
-    if (current.status === "confirmada" && current.qrToken && current.pickupCode) {
+    if (current.status === "confirmada" && current.qrToken && current.pickupCode && current.bagCode) {
       return {appointment:current,alreadyConfirmed:true,emailSent:false};
     }
 

@@ -11,7 +11,7 @@
   "icons": [
     {
       "src": "app-icon.svg",
-      "sizes": "any",
+      "sizes": "192x192 512x512 any",
       "type": "image/svg+xml",
       "purpose": "any"
     }

@@ -14,38 +14,51 @@ const PICKUP = Object.freeze({
   LOCK_WAIT_MS: 20000
 });
 
-function doGet() {
-  return json_({ok:true,service:"PrintTech 3D Pickup API",version:"1.0.0"});
+function doGet(e) {
+  const params=(e&&e.parameter)||{};
+  if (!params.payload) return json_({ok:true,service:"PrintTech 3D Pickup API",version:"1.1.0"});
+  let body={};
+  try { body=JSON.parse(String(params.payload||"{}")); }
+  catch (_) { return json_({ok:false,error:"Não foi possível interpretar a solicitação."}); }
+  const response=handlePickupRequest_(body);
+  const callback=String(params.callback||"");
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(callback)) return json_(response);
+  return ContentService.createTextOutput(callback+"("+JSON.stringify(response)+");")
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
 }
 
 function doPost(e) {
-  const params = (e && e.parameter) || {};
-  const raw = String(e && e.postData && e.postData.contents || "");
-  let body = params;
-  try {
-    if (/^\s*\{/.test(raw)) body = JSON.parse(raw);
-  } catch (_) {
-    return json_({ok:false,error:"Não foi possível interpretar a solicitação."});
+  const params=(e&&e.parameter)||{};
+  const raw=String(e&&e.postData&&e.postData.contents||"");
+  let body=params;
+  try { if (/^\s*\{/.test(raw)) body=JSON.parse(raw); }
+  catch (_) { return json_({ok:false,error:"Não foi possível interpretar a solicitação."}); }
+  const requestId=String(body.requestId||"");
+  const response=handlePickupRequest_(body);
+  if(requestId){
+    const message=response.ok
+      ? {channel:"PRINTTECH_PICKUP",requestId:requestId,ok:true,data:response}
+      : {channel:"PRINTTECH_PICKUP",requestId:requestId,ok:false,error:response.error};
+    return postMessageResponse_(message);
   }
-  const action = String(body.action || "");
-  const requestId = String(body.requestId || "");
+  return json_(response);
+}
+
+function handlePickupRequest_(body) {
   try {
-    const user = verifyFirebaseUser_(String(body.idToken || ""));
+    const action=String(body.action||"");
+    const user=verifyFirebaseUser_(String(body.idToken||""));
     let result;
-    if (action === "book") result = bookPickup_(body, user);
-    else if (action === "cancel") result = cancelPickup_(body, user);
-    else if (action === "availability") result = getAvailability_(body, user);
-    else if (action === "adminConfirm") result = adminConfirmPickup_(body, user);
-    else if (action === "adminCancel") result = adminCancelPickup_(body, user);
-    else if (action === "adminComplete") result = adminCompletePickup_(body, user);
+    if(action==="book")result=bookPickup_(body,user);
+    else if(action==="cancel")result=cancelPickup_(body,user);
+    else if(action==="availability")result=getAvailability_(body,user);
+    else if(action==="adminConfirm")result=adminConfirmPickup_(body,user);
+    else if(action==="adminCancel")result=adminCancelPickup_(body,user);
+    else if(action==="adminComplete")result=adminCompletePickup_(body,user);
     else throw new Error("Operação de agendamento desconhecida.");
-    const response = Object.assign({ok:true}, result || {});
-    if (requestId) return postMessageResponse_({channel:"PRINTTECH_PICKUP",requestId:requestId,ok:true,data:response});
-    return json_(response);
-  } catch (error) {
-    const message = safeError_(error);
-    if (requestId) return postMessageResponse_({channel:"PRINTTECH_PICKUP",requestId:requestId,ok:false,error:message});
-    return json_({ok:false,error:message});
+    return Object.assign({ok:true},result||{});
+  } catch(error) {
+    return {ok:false,error:safeError_(error)};
   }
 }
 function bookPickup_(body, user) {

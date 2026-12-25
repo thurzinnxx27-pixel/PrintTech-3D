@@ -25,6 +25,13 @@
 @media(max-width:600px){.pt-menu-trigger{width:40px;height:40px}}
 
 </style>
+
+<link rel="manifest" href="/PrintTech-3D/presencial/manifest.webmanifest">
+<link rel="icon" href="/PrintTech-3D/presencial/app-icon.svg" type="image/svg+xml">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PrintTech PDV">
+
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', function(){navigator.serviceWorker.register('/PrintTech-3D/presencial/sw.js',{scope:'/PrintTech-3D/presencial/'}).catch(function(e){console.warn('PWA:',e);});});</script>
 </head>
 <body>
 <div class="shell">

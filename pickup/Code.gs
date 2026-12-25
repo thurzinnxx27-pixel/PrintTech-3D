@@ -390,7 +390,9 @@ function json_(data) {
 /** Execute manualmente uma vez para conceder o acesso de leitura ao Firestore. */
 function authorizePickupApi() {
   const store=getFirestoreDocument_("settings","store");
+  const remaining = MailApp.getRemainingDailyQuota();
   Logger.log("Acesso ao Firestore confirmado. Configurações de retirada: "+Boolean(store && store.pickupSchedule));
+  Logger.log("Cota diária de e-mails disponível: "+remaining);
   return true;
 }
 

@@ -1958,6 +1958,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📈 Visão geral</button>
         <button class="tab" data-tab="orders" onclick="switchTab('orders')">Pedidos</button>
         <button class="tab" data-tab="pickupScanner" onclick="switchTab('pickupScanner')">📷 Leitor QR</button>
+        <button class="tab" data-tab="production" onclick="switchTab('production')">🏭 Produção</button>
         <button class="tab" data-tab="quotes" onclick="switchTab('quotes')">✉️ Orçamentos</button>
         <button class="tab" data-tab="products" onclick="switchTab('products')">Produtos</button>
         <button class="tab" data-tab="kits" onclick="switchTab('kits')">🎁 Fazer um kit</button>
@@ -1971,6 +1972,12 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
         <div class="card" style="margin-bottom:16px"><h3>Visão geral da PrintTech 3D</h3><p class="muted" style="font-size:13px">Indicadores atualizados com os dados do site.</p><div id="admin-overview-content"><div class="empty">Carregando indicadores…</div></div></div>
       </section>
       
+<section id="tab-production" class="hidden">
+  <div class="card" style="margin-bottom:14px"><h3>Central de Produção</h3><p class="muted">Fila automática de pedidos pagos e previsão de carga da impressora.</p><div class="admin-overview-grid" id="production-kpis"></div></div>
+  <div class="card" style="margin-bottom:14px"><h4>Capacidade diária da impressora</h4><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label class="field" style="max-width:220px;flex:1"><span>Horas disponíveis por dia</span><input id="production-hours-day" type="number" min="0.5" max="24" step="0.5" value="8"></label><button class="btn btn-primary" onclick="saveProductionSettings()">Salvar capacidade</button></div><small class="muted">Horas que você pretende deixar a Bambu Lab A1 mini imprimindo por dia.</small></div>
+  <div class="card" style="margin-bottom:14px"><h4>Fila de impressão</h4><div id="production-queue"><div class="empty">Carregando fila…</div></div></div>
+  <div class="card"><h4>Produtos sem tempo cadastrado</h4><p class="muted">Cadastre o tempo médio de impressão em cada produto.</p><div id="production-missing-times"></div></div>
+</section>
 <section id="tab-orders" class="hidden">
   <div class="card pickup-admin-card" id="pickup-admin-card">
     <div class="pickup-admin-intro">
@@ -2181,6 +2188,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
               <label class="field"><span>Descrição</span><textarea id="p-desc" placeholder="Material, medidas..."></textarea></label>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
                 <label class="field"><span>Preço Base (R$) *</span><input id="p-price" type="number" step="0.01" min="0" required placeholder="79.90"></label>
+                <label class="field"><span>Tempo de impressão por unidade (minutos)</span><input id="p-print-minutes" type="number" min="1" max="100000" step="1" placeholder="Ex: 165"><small class="muted">Exemplo: 2h45 = 165 minutos. Para kits, informe o tempo total do kit.</small></label>
                 <label class="field"><span>Custo estimado por unidade (R$)</span><input id="p-unit-cost" type="number" step="0.01" min="0" placeholder="Ex: 12.50"></label>
                 <label class="field"><span>Categoria</span><input id="p-cat" placeholder="Ex: Decoração"></label>
               </div>
@@ -4508,7 +4516,8 @@ async function submitOrder() {
         unitCost: product && Number.isFinite(Number(product.unitCost)) ? Number(product.unitCost) : null,
         color: item.color || null,
         size: item.size || null,
-        customName: item.customName || null
+        customName: item.customName || null,
+        printMinutes: Number(product?.printMinutes) || null
       };
     });
     const orderData = {
@@ -5125,7 +5134,7 @@ function subscribeProducts() {
   if (unsubProducts) unsubProducts();
   unsubProducts = onSnapshot(collection(db, "products"), snapshot => {
     products = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
-    renderCategories(); renderProducts(); renderProductSearchSuggestions(productSearchTerm); renderDiscoverySections(); checkPromotionAlerts(); openProductFromSharedLink(); renderFavorites(); renderRecentlyViewed(true); renderAdminProducts(); renderKitProductPicker(); renderCart(); renderStats(); renderSalesReport(); renderAdminOverview(); renderQuoteProductOptions();
+    renderCategories(); renderProducts(); renderProductSearchSuggestions(productSearchTerm); renderDiscoverySections(); checkPromotionAlerts(); openProductFromSharedLink(); renderFavorites(); renderRecentlyViewed(true); renderAdminProducts(); renderKitProductPicker(); renderCart(); renderStats(); renderSalesReport(); renderAdminOverview(); renderQuoteProductOptions(); renderProductionDashboard();
   }, error => {
     console.error("Erro ao carregar produtos:", error);
     showToast("Não foi possível carregar os produtos.");
@@ -5138,6 +5147,8 @@ function listenStoreSettings() {
     storePaused = storeSettings.paused === true;
     promotionCoupons = Array.isArray(storeSettings.promotionCoupons) ? storeSettings.promotionCoupons : [];
     pickupApiUrl = String(storeSettings.pickupApiUrl || "");
+    const hoursInput = byId("production-hours-day"); if (hoursInput) hoursInput.value = String(storeSettings.productionHoursPerDay || 8);
+    renderProductionDashboard();
     renderPickupSettings(storeSettings);
     renderAdminPickupAppointments();
     const banner = byId("global-store-banner");
@@ -5204,7 +5215,8 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "pickupScanner", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "pickupScanner", "production", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  if (name === "production") renderProductionDashboard();
   if (name === "quotes") { renderQuoteProductOptions(); loadAdminQuotes(); }
   if (name === "accounts") loadAdminAccounts();
   if (name === "certificates") loadProductCertificates();
@@ -5225,7 +5237,7 @@ function subscribeAdminOrders() {
       if (newest) showToast(`Novo pedido recebido: ${newest.orderId || newest.id}`);
     }
     orders = nextOrders;
-    renderAdminOrders(); renderAdminPickupAppointments(); renderStats(); renderSalesReport(); renderAdminOverview();
+    renderAdminOrders(); renderAdminPickupAppointments(); renderStats(); renderSalesReport(); renderAdminOverview(); renderProductionDashboard();
     isFirstOrdersLoad = false;
   }, error => {
     console.error("Erro ao carregar pedidos administrativos:", error);
@@ -5738,6 +5750,34 @@ function renderAdminOrders() {
       <div class="order-actions"><select aria-label="Status do pedido" onchange="setOrderStatus('${esc(order.id)}', this.value)">${Object.entries(STATUS).map(([key, value]) => `<option value="${key}" ${order.status === key ? "selected" : ""}>${value.label}</option>`).join("")}</select>${paidButton}${wa ? `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}<button class="icon-btn danger" onclick="deleteOrder('${esc(order.id)}')" aria-label="Excluir pedido">🗑</button></div></div></article>`;
   }).join("");
 }
+window.saveProductionSettings = async function(){
+  if(!(await userIsAdmin()))return;
+  const hours=Number(byId("production-hours-day")?.value);
+  if(!Number.isFinite(hours)||hours<0.5||hours>24){alert("Informe entre 0,5 e 24 horas por dia.");return;}
+  try{await setDoc(doc(db,"settings","store"),{productionHoursPerDay:hours,updatedAt:serverTimestamp()},{merge:true});showToast("Capacidade diária salva.");renderProductionDashboard();}
+  catch(error){alert("Não foi possível salvar: "+firebaseMessage(error));}
+};
+function productionMinutesForItem(item){const product=products.find(p=>p.id===item.productId);const unit=Number(item.printMinutes??product?.printMinutes);if(!Number.isFinite(unit)||unit<=0)return null;return unit*Math.max(1,Number(item.qty||item.quantity)||1);}
+function productionOrderEstimate(order){let minutes=0,unknown=[];(order.items||[]).forEach(item=>{const v=productionMinutesForItem(item);if(v===null)unknown.push(item.name||"Produto");else minutes+=v;});return {minutes,unknown};}
+function formatProductionTime(minutes){if(!Number.isFinite(minutes)||minutes<=0)return "Não informado";const h=Math.floor(minutes/60),m=Math.round(minutes%60);return h?(h+"h"+(m?" "+m+"min":"")):(m+" min");}
+window.renderProductionDashboard=function(){
+ const kpis=byId("production-kpis"),host=byId("production-queue"),missingHost=byId("production-missing-times");if(!kpis||!host||!missingHost)return;
+ const queue=orders.filter(o=>o.paymentStatus==="paid"&&["novo","producao"].includes(o.status));
+ const rows=queue.map(order=>({order:order,estimate:productionOrderEstimate(order)}));
+ const total=rows.reduce((sum,row)=>sum+row.estimate.minutes,0),unknownCount=rows.filter(row=>row.estimate.unknown.length).length;
+ const hours=Number(byId("production-hours-day")?.value)||8,days=Math.ceil(total/(hours*60)),active=queue.filter(o=>o.status==="producao").length;
+ const stats=[["Pedidos na fila",queue.length],["Tempo estimado",formatProductionTime(total)],["Em produção",active],["Previsão de carga",total?(days+" dia(s) útil(eis)"):"—"]];
+ kpis.innerHTML=stats.map(x=>'<div class="admin-mini-stat"><span>'+x[0]+'</span><strong>'+x[1]+'</strong></div>').join("");
+ if(!rows.length)host.innerHTML='<div class="empty">Nenhum pedido pago aguardando impressão. A fila será atualizada automaticamente.</div>';
+ else host.innerHTML=rows.map((row,index)=>{
+  const order=row.order,e=row.estimate,c=order.customer||{},num=esc(order.orderId||order.id),date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleDateString("pt-BR"):"";
+  const lines=(order.items||[]).map(item=>{const v=productionMinutesForItem(item);return '<li>'+Number(item.qty||item.quantity||1)+'× '+esc(item.name||"Produto")+' <span class="muted">· '+(v===null?"tempo não cadastrado":formatProductionTime(v))+'</span></li>';}).join("");
+  const missing=e.unknown.length?'<p style="color:var(--danger);font-size:12px;margin:8px 0">Falta cadastrar tempo: '+e.unknown.map(esc).join(", ")+'</p>':"";
+  return '<article class="order-card" style="margin-bottom:10px"><div class="order-top"><div><span class="order-id">'+(index+1)+'. '+num+'</span><span class="order-date">'+date+'</span></div><span class="badge '+(order.status==="producao"?"st-producao":"st-novo")+'">'+(order.status==="producao"?"Em produção":"Aguardando produção")+'</span></div><strong>'+esc(c.name||"Cliente")+'</strong><ul class="order-items">'+lines+'</ul><div class="order-foot"><strong>Tempo estimado: '+(e.minutes?formatProductionTime(e.minutes):"Pendente")+(e.unknown.length?" + itens sem tempo":"")+'</strong><button class="btn btn-outline btn-sm" onclick="switchTab(\'orders\')">Abrir pedido</button></div>'+missing+'</article>';
+ }).join("");
+ const missing=products.filter(p=>!p.isKit&&(!Number.isFinite(Number(p.printMinutes))||Number(p.printMinutes)<=0));
+ missingHost.innerHTML=missing.length?missing.map(p=>'<div class="crm-item" style="display:flex;justify-content:space-between;align-items:center;gap:10px"><span><strong>'+esc(p.name)+'</strong><small class="crm-muted" style="display:block">Sem tempo de impressão cadastrado</small></span><button class="btn btn-outline btn-sm" onclick="switchTab(\'products\');editProduct(\''+esc(p.id)+'\')">Cadastrar tempo</button></div>').join(""):'<div class="empty">Todos os produtos têm tempo cadastrado.</div>';
+};
 window.renderAdminOrders = renderAdminOrders;
 function buildOrderStatusWhatsAppMessage(order, status, id) {
   const customerName = String(order.customer?.name || "").trim();
@@ -6195,6 +6235,7 @@ window.editProduct = function (id) {
   byId("p-desc").value = product.description || "";
   byId("p-price").value = product.price ?? "";
   byId("p-unit-cost").value = product.unitCost ?? "";
+  byId("p-print-minutes").value = product.printMinutes ?? "";
   byId("p-cat").value = product.category || "";
   byId("p-colors").value = product.colors || "";
   byId("p-sizes").value = product.sizes || "";
@@ -6221,6 +6262,8 @@ window.saveProduct = async function (event) {
   const price = Number(byId("p-price").value);
   const unitCostRaw = byId("p-unit-cost").value.trim();
   const unitCost = unitCostRaw === "" ? null : Number(unitCostRaw.replace(",", "."));
+  const printMinutesRaw = byId("p-print-minutes").value.trim();
+  const printMinutes = printMinutesRaw === "" ? null : Number(printMinutesRaw);
   const category = byId("p-cat").value.trim() || "Geral";
   const colors = byId("p-colors").value.trim();
   const sizes = byId("p-sizes").value.trim();
@@ -6236,6 +6279,7 @@ window.saveProduct = async function (event) {
   if (stockQuantity !== null && (!Number.isInteger(stockQuantity) || stockQuantity < 0)) { alert("O estoque deve ser um número inteiro igual ou maior que zero."); return; }
   if (!name || !Number.isFinite(price) || price <= 0) { alert("Informe nome e preço válido maior que zero."); return; }
   if (unitCost !== null && (!Number.isFinite(unitCost) || unitCost < 0)) { alert("Informe um custo estimado válido ou deixe o campo vazio."); return; }
+  if (printMinutes !== null && (!Number.isInteger(printMinutes) || printMinutes < 1 || printMinutes > 100000)) { alert("Informe o tempo de impressão em minutos ou deixe vazio."); return; }
   const button = byId("p-save-btn");
   button.disabled = true;
   button.innerHTML = '<span class="spinner"></span> Salvando...';
@@ -6243,7 +6287,7 @@ window.saveProduct = async function (event) {
     const imageURLs = [];
     for (const item of pendingImages) imageURLs.push(item.file ? await uploadCloudinaryImage(item.file) : item.url);
     const productData = {
-      name, description, price: roundMoney(price), unitCost: unitCost === null ? null : roundMoney(unitCost), category, colors, sizes,
+      name, description, price: roundMoney(price), unitCost: unitCost === null ? null : roundMoney(unitCost), printMinutes, category, colors, sizes,
       isEco: byId("p-eco").checked,
       isHandmade: byId("p-handmade").checked,
       quantityDiscounts,

@@ -1,0 +1,19 @@
+{
+  "id": "/PrintTech-3D/",
+  "start_url": "/PrintTech-3D/",
+  "scope": "/PrintTech-3D/",
+  "name": "PrintTech 3D",
+  "short_name": "PrintTech 3D",
+  "lang": "pt-BR",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#008f36",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

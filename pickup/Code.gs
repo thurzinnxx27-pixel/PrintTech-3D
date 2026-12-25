@@ -55,6 +55,7 @@ function handlePickupRequest_(body) {
     else if(action==="adminConfirm")result=adminConfirmPickup_(body,user);
     else if(action==="adminLookupQr")result=adminLookupPickupQr_(body,user);
     else if(action==="adminLookupCode")result=adminLookupPickupCode_(body,user);
+    else if(action==="adminLookupBagCode")result=adminLookupBagCode_(body,user);
     else if(action==="adminCancel")result=adminCancelPickup_(body,user);
     else if(action==="adminComplete")result=adminCompletePickup_(body,user);
     else throw new Error("Operação de agendamento desconhecida.");
@@ -267,7 +268,8 @@ function adminConfirmPickup_(body, user) {
       status:"confirmada",
       confirmedAt:current.confirmedAt || new Date().toISOString(),
       qrToken:generatePickupQrToken_(),
-      pickupCode:generatePickupCode_()
+      pickupCode:generatePickupCode_(),
+      bagCode:generatePickupCode_()
     });
     patchFirestoreDocument_("orders", orderId, {
       pickupAppointment:confirmed,
@@ -311,26 +313,35 @@ function adminLookupPickupQr_(body, user) {
 function adminLookupPickupCode_(body, user) {
   assertAdmin_(user);
   const code = String(body.pickupCode || "").trim().toUpperCase();
-  if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Digite o código de 8 caracteres impresso na etiqueta.");
-  const order = findOrderByPickupCode_(code);
-  if (!order) throw new Error("Não encontramos uma encomenda com esse código.");
+  if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Digite o código de retirada de 8 caracteres informado ao cliente.");
+  const order = findOrderByPickupCode_(code, "pickupCode");
+  if (!order) throw new Error("Não encontramos uma encomenda com esse código de retirada.");
   const appointment = order.pickupAppointment || {};
-  if (appointment.status === "retirada" || order.status === "concluido") {
-    throw new Error("Esta retirada já foi registrada. O código não pode ser usado novamente.");
-  }
-  if (appointment.status !== "confirmada" || !appointment.qrToken) {
-    throw new Error("Este agendamento ainda não foi confirmado ou não possui um código ativo.");
-  }
-  return buildPickupLookupResult_(order, order.id, false);
+  if (appointment.status === "retirada" || order.status === "concluido") throw new Error("Esta retirada já foi registrada. O código não pode ser usado novamente.");
+  if (appointment.status !== "confirmada" || !appointment.qrToken) throw new Error("Este agendamento ainda não foi confirmado ou não possui um código ativo.");
+  return buildPickupLookupResult_(order, order.id, true);
 }
 
-function findOrderByPickupCode_(code) {
+function adminLookupBagCode_(body, user) {
+  assertAdmin_(user);
+  const code = String(body.bagCode || "").trim().toUpperCase();
+  if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Código da sacola inválido.");
+  const order = findOrderByPickupCode_(code, "bagCode");
+  if (!order) throw new Error("Não encontramos uma encomenda com esse código de sacola.");
+  const appointment = order.pickupAppointment || {};
+  if (appointment.status === "retirada" || order.status === "concluido") throw new Error("Esta encomenda já foi retirada.");
+  if (appointment.status !== "confirmada" || !appointment.qrToken) throw new Error("Este agendamento ainda não está confirmado.");
+  return buildPickupLookupResult_(order, order.id, false);
+}
+function findOrderByPickupCode_(code, codeField) {
+  const allowedFields = ["pickupCode","bagCode"];
+  if (allowedFields.indexOf(codeField) < 0) throw new Error("Tipo de código inválido.");
   const payload = {
     structuredQuery:{
       from:[{collectionId:"orders"}],
       where:{
         fieldFilter:{
-          field:{fieldPath:"pickupAppointment.pickupCode"},
+          field:{fieldPath:"pickupAppointment." + codeField},
           op:"EQUAL",
           value:{stringValue:code}
         }
@@ -347,7 +358,7 @@ function findOrderByPickupCode_(code) {
   });
   if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
     console.error("Firestore runQuery falhou: " + response.getResponseCode() + " " + response.getContentText().slice(0,500));
-    throw new Error("Não foi possível consultar o código da etiqueta no Firestore.");
+    throw new Error("Não foi possível consultar o código informado no Firestore.");
   }
   const rows = JSON.parse(response.getContentText() || "[]");
   const docs = rows.filter(function(row){return row && row.document;});
@@ -357,7 +368,6 @@ function findOrderByPickupCode_(code) {
   const id = String(doc.name || "").split("/").pop();
   return Object.assign({id:id}, decodeFields_(doc.fields || {}));
 }
-
 function buildPickupLookupResult_(order, orderId, customerQrVerified) {
   const appointment = order.pickupAppointment || {};
   return {
@@ -369,6 +379,8 @@ function buildPickupLookupResult_(order, orderId, customerQrVerified) {
     date:String(appointment.date || ""),
     time:String(appointment.time || ""),
     pickupCode:String(appointment.pickupCode || ""),
+    bagCode:String(appointment.bagCode || ""),
+    qrToken:String(appointment.qrToken || ""),
     items:Array.isArray(order.items) ? order.items.map(function(item){
       return {
         name:String(item.name || "Produto"),

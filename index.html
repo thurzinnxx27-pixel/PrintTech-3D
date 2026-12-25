@@ -5474,7 +5474,7 @@ function buildOrderStatusWhatsAppMessage(order, status, id) {
   return "Oi, " + firstName + "! 😊\\n\\n" +
     body + "\\n\\n" +
     "Qualquer dúvida ou se precisar de alguma coisa, pode falar comigo por aqui. 💚\\n\\n" +
-    "Arthur | PrintTech 3D";
+    "";
 }
 
 window.setOrderStatus = async function (id, status) {
@@ -5523,7 +5523,7 @@ window.setShippingFee = async function (id) {
       "Já calculei o frete do seu pedido " + (order.orderId || id) + ". O valor ficou em " + fmt(fee) + " e o total do pedido é " + fmt(total) + ".\\n\\n" +
       "Para seguir com o pedido, o pagamento pode ser feito pela chave Pix: " + CONFIG.pixKey + ". Quando fizer, me envie o comprovante por aqui para eu confirmar tudo.\\n\\n" +
       "Se tiver alguma dúvida, é só me chamar. 💚\\n\\n" +
-      "Arthur | PrintTech 3D";
+      "";
     const link = waLink(order.customer?.phone, message);
     if (link) window.open(link, "_blank", "noopener,noreferrer");
     showToast("Frete salvo e cliente pronto para ser avisado.");

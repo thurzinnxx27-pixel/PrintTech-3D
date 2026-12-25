@@ -1,0 +1,19 @@
+{
+  "id": "/PrintTech-3D/presencial/",
+  "start_url": "/PrintTech-3D/presencial/",
+  "scope": "/PrintTech-3D/presencial/",
+  "name": "PrintTech PDV",
+  "short_name": "PrintTech PDV",
+  "lang": "pt-BR",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#202020",
+  "icons": [
+    {
+      "src": "app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

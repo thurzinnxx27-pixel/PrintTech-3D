@@ -214,16 +214,16 @@ function sendPickupEmail_(order, user, appointment, mode) {
   let subject, body;
   if (mode === "confirmed") {
     subject = "Retirada confirmada — " + orderNumber;
-    body = "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi confirmada.\\nPedido: "+orderNumber+"\\nData: "+appointment.date.split("-").reverse().join("/")+"\\nHorário: "+appointment.time+"\\n\\nAguardamos você!\\nPrintTech 3D";
+    body = "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi confirmada.\nPedido: "+orderNumber+"\nData: "+appointment.date.split("-").reverse().join("/")+"\nHorário: "+appointment.time+"\n\nAguardamos você!\nPrintTech 3D";
   } else if (mode === "cancelled") {
     subject = "Agendamento cancelado — " + orderNumber;
-    body = "Olá, "+name+"!\\n\\nO agendamento de retirada do pedido "+orderNumber+" foi cancelado.\\n\\nEntre na Área do Cliente para escolher outro horário.\\nPrintTech 3D";
+    body = "Olá, "+name+"!\n\nO agendamento de retirada do pedido "+orderNumber+" foi cancelado.\n\nEntre na Área do Cliente para escolher outro horário.\nPrintTech 3D";
   } else if (mode === "completed") {
     subject = "Retirada concluída — " + orderNumber;
-    body = "Olá, "+name+"!\\n\\nRegistramos a retirada do pedido "+orderNumber+". Obrigado por comprar na PrintTech 3D!\\n\\nPrintTech 3D";
+    body = "Olá, "+name+"!\n\nRegistramos a retirada do pedido "+orderNumber+". Obrigado por comprar na PrintTech 3D!\n\nPrintTech 3D";
   } else {
     subject = "Solicitação de retirada recebida — " + orderNumber;
-    body = "Olá, "+name+"!\\n\\nRecebemos sua solicitação de retirada na PrintTech 3D. O horário ficará reservado enquanto aguardamos a confirmação da loja.\\nPedido: "+orderNumber+"\\nData solicitada: "+appointment.date.split("-").reverse().join("/")+"\\nHorário: "+appointment.time+"\\n\\nVocê receberá outro e-mail quando a loja confirmar.\\nPrintTech 3D";
+    body = "Olá, "+name+"!\n\nRecebemos sua solicitação de retirada na PrintTech 3D. O horário ficará reservado enquanto aguardamos a confirmação da loja.\nPedido: "+orderNumber+"\nData solicitada: "+appointment.date.split("-").reverse().join("/")+"\nHorário: "+appointment.time+"\n\nVocê receberá outro e-mail quando a loja confirmar.\nPrintTech 3D";
   }
   try {
     MailApp.sendEmail({to:to,subject:subject,name:"PrintTech 3D",body:body});
@@ -286,7 +286,12 @@ function adminCompletePickup_(body, user) {
     if (!order || !isActiveAppointment_(current)) throw new Error("Não existe uma retirada ativa para concluir.");
     releasePickupSlot_(current);
     const completed = Object.assign({}, current, {status:"retirada",completedAt:new Date().toISOString()});
-    patchFirestoreDocument_("orders", orderId, {pickupAppointment:completed,status:"concluido",updatedAt:new Date().toISOString()}, ["pickupAppointment","status","updatedAt"]);
+    try {
+      patchFirestoreDocument_("orders", orderId, {pickupAppointment:completed,status:"concluido",updatedAt:new Date().toISOString()}, ["pickupAppointment","status","updatedAt"]);
+    } catch (error) {
+      restorePickupSlot_(current);
+      throw error;
+    }
     const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, completed, "completed");
     return {appointment:completed,emailSent:emailSent};
   } finally {

@@ -5629,7 +5629,7 @@ function renderPickupScannerResult(){
  const date=/^\d{4}-\d{2}-\d{2}$/.test(item.date||"")?new Date(item.date+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}):"—";
  const statusInfo=item.customerQrVerified
   ?'<div class="pickup-lookup-pill">QR DO CLIENTE VALIDADO</div>'
-  :'<div class="pickup-lookup-warning">A etiqueta foi localizada, mas a retirada ainda não está autorizada. Leia agora o QR Code que está no celular do cliente.</div>';
+  :'<div class="pickup-lookup-warning">A etiqueta foi localizada, mas a retirada ainda não está autorizada. Leia agora o QR Code que está no celular do cliente.<br><button class="btn btn-outline btn-sm" type="button" onclick="startPickupQrScanner()">Ler QR do cliente agora</button></div>';
  target.innerHTML=
   '<div class="pickup-lookup-card">'+
    '<div class="pickup-lookup-top"><h4>Pedido '+esc(item.orderNumber)+'</h4>'+statusInfo+'</div>'+

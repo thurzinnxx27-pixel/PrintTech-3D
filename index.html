@@ -5835,7 +5835,7 @@ function packagingUnitsForOrder(order){
 function renderPackagingCenter(){
   const target=byId("packaging-orders-list");if(!target)return;
   const filter=byId("packaging-filter")?.value||"pending";
-  const eligible=(orders||[]).filter(order=>order.paymentStatus==="paid"&&["producao","pronto_retirada","enviado","concluido"].includes(order.status)).map(order=>({...order,_packagingUnits:packagingUnitsForOrder(order)}));
+  const eligible=(orders||[]).filter(order=>order.paymentStatus==="paid"&&(["producao","pronto_retirada"].includes(order.status)||!!order.packaging)).map(order=>({...order,_packagingUnits:packagingUnitsForOrder(order)}));
   const visible=eligible.filter(order=>{
     const done=order.packaging?.status==="packed"||(order._packagingUnits.length>0&&order._packagingUnits.every(unit=>unit.verified));
     return filter==="all"||(filter==="packed"?done:!done);

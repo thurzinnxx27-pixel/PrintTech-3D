@@ -24,6 +24,30 @@
 @keyframes ptMenuIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){.pt-menu-trigger{width:40px;height:40px}}
 
+
+/* Campos de senha: aparência consistente mesmo com senha salva no navegador.
+   Esconde somente o botão interno que pode aparecer como um quadrado sobre o campo. */
+.field input:-webkit-autofill,
+.field input:-webkit-autofill:hover,
+.field input:-webkit-autofill:focus,
+.field input:-webkit-autofill:active {
+  -webkit-text-fill-color: var(--text) !important;
+  caret-color: var(--text) !important;
+  -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+  box-shadow: 0 0 0 1000px #fff inset !important;
+}
+
+/* Evita o bloco/ícone interno de credenciais sobreposto pelo Chrome/Edge.
+   O preenchimento automático continua habilitado (autocomplete permanece ativo). */
+input::-webkit-credentials-auto-fill-button,
+input::-webkit-strong-password-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  inline-size: 0 !important;
+  block-size: 0 !important;
+}
+
 </style>
 
 <link rel="manifest" href="/PrintTech-3D/presencial/manifest.webmanifest">
@@ -138,7 +162,7 @@ import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut} from "htt
 import {getFirestore,collection,onSnapshot,doc,getDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig={apiKey:"AIzaSyCYbtviQhNFA-h5REyIRNeoXr5LKGBzUKA",authDomain:"printlab-3d-15611.firebaseapp.com",projectId:"printlab-3d-15611",storageBucket:"printlab-3d-15611.firebasestorage.app",messagingSenderId:"54439366409",appId:"1:54439366409:web:4446f135e89365c3160dd8"};
-const WORKER="https://printlab-ai.thurzinnxx27.workers.dev/";
+const WORKER="https://printtech3d.printtech3d-oficial.workers.dev/";
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});

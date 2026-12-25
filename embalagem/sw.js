@@ -1,50 +1,25 @@
-const CACHE_NAME = "printtech-embalagem-v1";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./manifest.json",
-  "./icon.svg"
-];
-
-self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_SHELL))
-      .then(() => self.skipWaiting())
-  );
-});
+// Desativa o antigo aplicativo independente de embalagem.
+self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(key => key !== CACHE_NAME).map(key => caches.delete(key))))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys
+      .filter(key => key.startsWith("printtech-embalagem-"))
+      .map(key => caches.delete(key)));
+
+    await self.clients.claim();
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const destination = new URL("/PrintTech-3D/", self.location.origin).href;
+    await self.registration.unregister();
+
+    await Promise.all(windows
+      .filter(client => new URL(client.url).pathname.startsWith("/PrintTech-3D/embalagem"))
+      .map(client => client.navigate(destination)));
+  })());
 });
 
 self.addEventListener("fetch", event => {
-  const request = event.request;
-  const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin) return;
-
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put("./index.html", copy));
-        return response;
-      }).catch(() => caches.match("./index.html"))
-    );
-    return;
-  }
-
-  event.respondWith(
-    caches.match(request).then(cached => cached || fetch(request).then(response => {
-      if (response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
-      }
-      return response;
-    }))
-  );
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(Response.redirect(new URL("/PrintTech-3D/", self.location.origin).href, 302));
 });

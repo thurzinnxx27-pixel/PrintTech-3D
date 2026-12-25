@@ -328,6 +328,8 @@ function adminLookupBagCode_(body, user) {
   if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Código da sacola inválido.");
   const order = findOrderByPickupCode_(code, "bagCode");
   if (!order) throw new Error("Não encontramos uma encomenda com esse código de sacola.");
+  const expectedOrderId = validDocumentId_(body.expectedOrderDocId);
+  if (String(order.id) !== String(expectedOrderId)) throw new Error("Esta sacola não pertence ao pedido apresentado pelo cliente. Confira a etiqueta.");
   const appointment = order.pickupAppointment || {};
   if (appointment.status === "retirada" || order.status === "concluido") throw new Error("Esta encomenda já foi retirada.");
   if (appointment.status !== "confirmada" || !appointment.qrToken) throw new Error("Este agendamento ainda não está confirmado.");
@@ -418,6 +420,7 @@ function adminCompletePickup_(body, user) {
   assertAdmin_(user);
   const orderId = validDocumentId_(body.orderDocId);
   const suppliedToken = String(body.qrToken || "").toLowerCase();
+  const suppliedBagCode = String(body.bagCode || "").trim().toUpperCase();
   const lock = LockService.getScriptLock();
   lock.waitLock(PICKUP.LOCK_WAIT_MS);
   try {
@@ -429,6 +432,9 @@ function adminCompletePickup_(body, user) {
     }
     if (current.status !== "confirmada" || !current.qrToken || !suppliedToken || String(current.qrToken).toLowerCase() !== suppliedToken) {
       throw new Error("Leia o QR Code válido do cliente antes de confirmar a entrega.");
+    }
+    if (!suppliedBagCode || !current.bagCode || suppliedBagCode !== String(current.bagCode).toUpperCase()) {
+      throw new Error("Leia o QR Code da sacola correta antes de confirmar a retirada.");
     }
 
     releasePickupSlot_(current);

@@ -6,7 +6,7 @@
  */
 const PICKUP = Object.freeze({
   PROJECT_ID: "printlab-3d-15611",
-  FIREBASE_API_KEY: "AIzaSyCYbtviQhNFA-h5REyIRXrX5LKGBzUKA",
+  FIREBASE_API_KEY: "AIzaSyCYbtviQhNFA-h5REyIRNeoXr5LKGBzUKA",
   FIRESTORE_BASE: "https://firestore.googleapis.com/v1/projects/printlab-3d-15611/databases/(default)/documents",
   TIME_ZONE: "America/Sao_Paulo",
   MAX_DAYS_AHEAD: 45,
@@ -313,17 +313,43 @@ function adminCompletePickup_(body, user) {
 }
 
 function verifyFirebaseUser_(idToken) {
-  if (!idToken || idToken.length < 100 || idToken.length > 5000) throw new Error("Entre novamente na sua conta.");
-  const response = UrlFetchApp.fetch(
-    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key="+encodeURIComponent(PICKUP.FIREBASE_API_KEY),
-    {method:"post",contentType:"application/json",payload:JSON.stringify({idToken:idToken}),muteHttpExceptions:true}
-  );
-  let data={};
-  try { data=JSON.parse(response.getContentText() || "{}"); } catch (_) {}
-  if (response.getResponseCode() !== 200 || !data.users || !data.users.length) throw new Error("Sua sessão expirou. Entre novamente.");
-  return {uid:String(data.users[0].localId),email:String(data.users[0].email || "")};
-}
+  if (!idToken || idToken.length < 100 || idToken.length > 5000) {
+    throw new Error("Sua sessão não foi identificada. Atualize a página e entre novamente.");
+  }
 
+  const response = UrlFetchApp.fetch(
+    "https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(PICKUP.FIREBASE_API_KEY),
+    {
+      method: "post",
+      contentType: "application/json",
+      payload: JSON.stringify({idToken: idToken}),
+      muteHttpExceptions: true
+    }
+  );
+
+  let data = {};
+  try {
+    data = JSON.parse(response.getContentText() || "{}");
+  } catch (_) {}
+
+  if (response.getResponseCode() !== 200 || !data.users || !data.users.length) {
+    const apiError = String(data && data.error && data.error.message || "UNKNOWN_ERROR");
+    console.error("Firebase accounts:lookup falhou. HTTP " + response.getResponseCode() + " — " + apiError);
+
+    if (/API_KEY_INVALID|API_KEY_SERVICE_BLOCKED|KEY_EXPIRED/.test(apiError)) {
+      throw new Error("A configuração de autenticação do agendamento precisa ser revisada pela loja.");
+    }
+    if (/INVALID_ID_TOKEN|TOKEN_EXPIRED|USER_NOT_FOUND|USER_DISABLED/.test(apiError)) {
+      throw new Error("Sua sessão expirou. Atualize a Área do Cliente e entre novamente.");
+    }
+    throw new Error("O Firebase não conseguiu validar sua sessão agora. Atualize a página e tente novamente.");
+  }
+
+  return {
+    uid: String(data.users[0].localId),
+    email: String(data.users[0].email || "")
+  };
+}
 function getFirestoreDocument_(collectionName, documentId) {
   const url=PICKUP.FIRESTORE_BASE+"/"+encodeURIComponent(collectionName)+"/"+encodeURIComponent(documentId);
   const response=UrlFetchApp.fetch(url,{

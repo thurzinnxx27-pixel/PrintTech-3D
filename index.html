@@ -4190,11 +4190,17 @@ async function submitOrder() {
     return;
   }
   if (fulfillmentMethod === "local_delivery") {
-    const normalizeArea = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
-    const neighborhood = normalizeArea(byId("c-neighborhood").value);
+    const normalizeArea = value => String(value || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .trim()
+      .toLowerCase();
     const city = normalizeArea(byId("c-city").value);
-    if (city !== "curitiba") {
-      alert("A entrega está disponível em Curitiba. Confira se o endereço informado fica na cidade de Curitiba, PR.");
+    const state = normalizeArea(byId("c-state").value);
+    const cityIsCuritiba = /^curitiba(?:\\s*(?:-|\\/|,)?\\s*(?:pr|parana))?$/.test(city);
+    const stateIsParana = state === "pr" || state === "parana";
+    if (!cityIsCuritiba || !stateIsParana) {
+      alert("A entrega está disponível em Curitiba, PR. Confira os campos Cidade (Curitiba) e Estado (PR).");
       return;
     }
   }

@@ -153,7 +153,7 @@ function pickupCalendarMarkup(orderId, monthValue, selectedDate){
  '<div class="pickup-calendar-head"><button type="button" class="pickup-month-btn" data-pickup-month="-1" data-order-id="'+id+'" '+(previousDisabled?"disabled":"")+' aria-label="Mês anterior">‹</button><strong>'+label+'</strong><button type="button" class="pickup-month-btn" data-pickup-month="1" data-order-id="'+id+'" '+(nextDisabled?"disabled":"")+' aria-label="Próximo mês">›</button></div>'+
  '<div class="pickup-weekdays"><span>Dom</span><span>Seg</span><span>Ter</span><span>Qua</span><span>Qui</span><span>Sex</span><span>Sáb</span></div>'+
  '<div class="pickup-calendar-grid">'+cells+'</div>'+
- '<div class="pickup-calendar-legend"><span class="pickup-legend-item"><i class="pickup-legend-dot"></i>Dia disponível</span><span class="pickup-legend-item"><i class="pickup-legend-dot off"></i>Sem atendimento</span></div></div>';
+ '<div class="pickup-calendar-legend"><span class="pickup-legend-item"><i class="pickup-legend-dot"></i>Dia de atendimento</span><span class="pickup-legend-item"><i class="pickup-legend-dot off"></i>Sem atendimento</span></div></div>';
 }
 function renderPickupPanel(order){
  if(order.status!=="pronto_retirada")return "";
@@ -301,7 +301,7 @@ $("ordersList").addEventListener("click",async event=>{
   const orderId=dayButton.dataset.orderId,date=dayButton.dataset.pickupDay,calendar=$("pickup-calendar-"+orderId);
   if(!calendar)return;
   calendar.dataset.selectedDate=date;
-  calendar.innerHTML=pickupCalendarMarkup(orderId,calendar.dataset.month,date).replace(/^.*?<div class="pickup-calendar"[^>]*>/,"").replace(/<\/div>$/,"");
+  calendar.outerHTML=pickupCalendarMarkup(orderId,calendar.dataset.month,date);
   const selection=$("pickup-selection-"+orderId);if(selection)selection.textContent="Data selecionada: "+date.split("-").reverse().join("/");
   const slots=$("pickup-slots-"+orderId),book=$("ordersList").querySelector('[data-pickup-action="book"][data-order-id="'+orderId+'"]');
   if(slots){slots.dataset.selectedTime="";slots.innerHTML='<div class="pickup-placeholder">Buscando horários disponíveis...</div>'}

@@ -1419,6 +1419,67 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
  .pickup-admin-filter{padding:8px 10px}
 }
 
+
+/* PRINTTECH — retirada por QR Code */
+.pickup-scanner-page{max-width:1180px;margin:0 auto}
+.pickup-scanner-heading{display:flex;align-items:center;gap:14px;margin:0 0 18px}
+.pickup-scanner-heading-icon{width:50px;height:50px;display:grid;place-items:center;border-radius:15px;background:var(--green-soft);font-size:24px}
+.pickup-scanner-heading h3{font-size:21px;margin:0 0 4px}
+.pickup-scanner-heading p{color:var(--muted);font-size:13px;margin:0}
+.pickup-scanner-grid{display:grid;grid-template-columns:minmax(300px,.9fr) minmax(340px,1.1fr);gap:15px;align-items:start}
+.pickup-scanner-card{min-width:0;padding:19px;border:1px solid var(--border);border-radius:16px;background:var(--bg);box-shadow:var(--shadow-sm)}
+.pickup-scanner-step{font-size:10px;font-weight:850;letter-spacing:.09em;color:var(--green-dark);margin-bottom:14px}
+.pickup-qr-reader{width:100%;min-height:250px;overflow:hidden;border:1px dashed var(--border);border-radius:13px;background:#f7f9f8}
+.pickup-qr-reader video{width:100%!important;max-height:340px;object-fit:cover;border-radius:12px}
+.pickup-qr-reader__dashboard{padding:10px!important}
+.pickup-camera-placeholder{min-height:250px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;color:var(--muted)}
+.pickup-camera-placeholder span{font-size:38px}
+.pickup-camera-placeholder strong{font-size:13px;color:var(--text)}
+.pickup-camera-placeholder small{max-width:260px;font-size:11px;line-height:1.5}
+.pickup-camera-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pickup-camera-actions .btn{flex:1;min-width:130px}
+.pickup-camera-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+.pickup-scanner-status{min-height:20px;margin-top:10px;color:var(--muted);font-size:11px}
+.pickup-scanner-status.error{color:#b42318}
+.pickup-scanner-status.success{color:var(--green-dark)}
+.pickup-manual-divider{display:flex;align-items:center;gap:10px;margin:16px 0;color:var(--muted);font-size:9px;font-weight:800;letter-spacing:.1em}
+.pickup-manual-divider:before,.pickup-manual-divider:after{content:"";height:1px;flex:1;background:var(--border)}
+.pickup-manual-button{width:100%;margin-top:9px}
+.pickup-scanner-empty{min-height:320px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center;color:var(--muted)}
+.pickup-scanner-empty span{font-size:38px}
+.pickup-scanner-empty strong{font-size:14px;color:var(--text)}
+.pickup-scanner-empty small{max-width:280px;font-size:11px;line-height:1.5}
+.pickup-lookup-card{display:grid;gap:14px}
+.pickup-lookup-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.pickup-lookup-top h4{font-size:18px;margin:0}
+.pickup-lookup-pill{padding:5px 9px;border-radius:99px;background:var(--green-soft);color:var(--green-dark);font-size:10px;font-weight:800}
+.pickup-lookup-customer{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--bg-soft)}
+.pickup-lookup-customer strong{display:block;font-size:14px}
+.pickup-lookup-customer span{display:block;margin-top:3px;color:var(--muted);font-size:11px;overflow-wrap:anywhere}
+.pickup-lookup-datetime{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.pickup-lookup-info{padding:11px;border:1px solid var(--border);border-radius:11px}
+.pickup-lookup-info small{display:block;color:var(--muted);font-size:10px;margin-bottom:4px}
+.pickup-lookup-info strong{font-size:13px}
+.pickup-lookup-items{display:grid;gap:7px}
+.pickup-lookup-items h5{font-size:12px;margin:0}
+.pickup-lookup-item{display:flex;justify-content:space-between;gap:10px;padding:8px 10px;border-radius:9px;background:var(--bg-soft);font-size:11px}
+.pickup-lookup-code{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;border:1px dashed #93d6a9;border-radius:12px;background:#f2fbf5}
+.pickup-lookup-code span{font-size:10px;color:#4c795b;font-weight:800}
+.pickup-lookup-code strong{font-size:20px;letter-spacing:.13em;color:#176b39}
+.pickup-lookup-warning{padding:10px 12px;border-radius:10px;background:#fff7e8;color:#8a5b00;font-size:11px;line-height:1.5}
+.pickup-lookup-actions{display:grid;grid-template-columns:1fr;gap:8px}
+.pickup-lookup-actions .btn{min-height:44px}
+.pickup-lookup-actions .btn:disabled{opacity:.45;cursor:not-allowed}
+.pickup-lookup-print{background:#fff;color:var(--text);border:1px solid var(--border)}
+.pickup-label-print-area{display:none}
+@media(max-width:850px){.pickup-scanner-grid{grid-template-columns:1fr}}
+@media(max-width:500px){
+ .pickup-scanner-card{padding:14px}
+ .pickup-scanner-heading h3{font-size:18px}
+ .pickup-camera-actions{flex-direction:column}
+ .pickup-camera-actions .btn{width:100%}
+}
+
 </style>
 </head>
 <body>
@@ -1896,6 +1957,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       <div class="tabs">
         <button class="tab active" data-tab="overview" onclick="switchTab('overview')">📈 Visão geral</button>
         <button class="tab" data-tab="orders" onclick="switchTab('orders')">Pedidos</button>
+        <button class="tab" data-tab="pickupScanner" onclick="switchTab('pickupScanner')">📷 Leitor QR</button>
         <button class="tab" data-tab="quotes" onclick="switchTab('quotes')">✉️ Orçamentos</button>
         <button class="tab" data-tab="products" onclick="switchTab('products')">Produtos</button>
         <button class="tab" data-tab="kits" onclick="switchTab('kits')">🎁 Fazer um kit</button>
@@ -2011,6 +2073,37 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
 
         <div class="filters"><select id="order-filter" onchange="renderAdminOrders()"><option value="all">Todos os pedidos</option><option value="novo">Novos</option><option value="producao">Em produção</option><option value="pronto_retirada">Pronto para retirada</option><option value="enviado">Enviados</option><option value="concluido">Concluídos</option></select></div>
         <div id="orders-list"></div>
+      </section>
+
+      <section id="tab-pickupScanner" class="hidden">
+        <div class="pickup-scanner-page">
+          <div class="pickup-scanner-heading">
+            <div class="pickup-scanner-heading-icon">📷</div>
+            <div><h3>Leitor de QR Code</h3><p>Leia o QR do cliente para localizar a encomenda e confirmar a retirada com segurança.</p></div>
+          </div>
+          <div class="pickup-scanner-grid">
+            <section class="pickup-scanner-card">
+              <div class="pickup-scanner-step">1 · IDENTIFICAR O CLIENTE</div>
+              <div id="pickup-qr-reader" class="pickup-qr-reader">
+                <div class="pickup-camera-placeholder"><span>📷</span><strong>Câmera ainda não iniciada</strong><small>Inicie a câmera e aponte para o QR Code exibido pelo cliente.</small></div>
+              </div>
+              <div class="pickup-camera-actions">
+                <button class="btn btn-primary" id="pickup-camera-start" type="button" onclick="startPickupQrScanner()">Abrir câmera</button>
+                <button class="btn btn-outline" id="pickup-camera-stop" type="button" onclick="stopPickupQrScanner()" disabled>Parar câmera</button>
+              </div>
+              <div id="pickup-scanner-status" class="pickup-scanner-status" role="status" aria-live="polite">A câmera precisa de permissão do navegador.</div>
+              <div class="pickup-manual-divider"><span>OU INFORME O CÓDIGO</span></div>
+              <label class="field"><span>Código de retirada (8 caracteres)</span><input id="pickup-manual-code" type="text" maxlength="8" placeholder="Ex.: A4B82C1D" autocomplete="off" autocapitalize="characters"></label>
+              <button class="btn btn-outline pickup-manual-button" type="button" onclick="lookupPickupManualCode()">Localizar pedido pelo código</button>
+            </section>
+            <section class="pickup-scanner-card pickup-scanner-result-card">
+              <div class="pickup-scanner-step">2 · CONFERIR A ENCOMENDA</div>
+              <div id="pickup-scanner-result">
+                <div class="pickup-scanner-empty"><span>📦</span><strong>Nenhum pedido localizado</strong><small>Quando você ler o QR do cliente, os dados da encomenda aparecerão aqui.</small></div>
+              </div>
+            </section>
+          </div>
+        </div>
       </section>
 
       <section id="tab-quotes" class="hidden">
@@ -5111,7 +5204,7 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "pickupScanner", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
   if (name === "quotes") { renderQuoteProductOptions(); loadAdminQuotes(); }
   if (name === "accounts") loadAdminAccounts();
   if (name === "certificates") loadProductCertificates();
@@ -5371,7 +5464,7 @@ function renderAdminPickupAppointments() {
       ? '<button class="btn btn-primary btn-sm" onclick="adminPickupAction(&quot;adminConfirm&quot;,&quot;' + orderId + '&quot;)">✓ Confirmar horário</button>' +
         '<button class="btn btn-outline btn-sm pickup-cancel-btn" onclick="adminPickupAction(&quot;adminCancel&quot;,&quot;' + orderId + '&quot;)">Cancelar</button>'
       : confirmed
-        ? '<button class="btn btn-primary btn-sm" onclick="adminPickupAction(&quot;adminComplete&quot;,&quot;' + orderId + '&quot;)">✓ Marcar como retirado</button>' +
+        ? '<button class="btn btn-primary btn-sm" onclick="switchTab(&quot;pickupScanner&quot;)">📷 Abrir leitor QR</button>' +
           '<button class="btn btn-outline btn-sm pickup-cancel-btn" onclick="adminPickupAction(&quot;adminCancel&quot;,&quot;' + orderId + '&quot;)">Cancelar</button>'
         : "";
 
@@ -5402,6 +5495,7 @@ function renderAdminPickupAppointments() {
     '<div class="pickup-admin-list">' + cards + '</div>';
 }
 window.adminPickupAction = async function(action, orderId) {
+  if(action==="adminComplete"){alert("Para registrar uma retirada, use a aba Leitor QR e leia o QR Code do cliente.");return;}
   if (!(await userIsAdmin())) return;
   if (!pickupApiUrl) { alert("Configure e salve a URL da API de agendamento primeiro."); return; }
   const labels = {adminConfirm:"confirmar este horário",adminCancel:"cancelar este agendamento",adminComplete:"registrar a retirada deste pedido"};
@@ -5412,6 +5506,185 @@ window.adminPickupAction = async function(action, orderId) {
     showToast(action === "adminConfirm" ? "Horário confirmado e cliente avisado por e-mail." : action === "adminComplete" ? "Retirada registrada." : "Agendamento cancelado e horário liberado.");
     if (result.emailSent === false) showToast("A alteração foi salva, mas não foi possível enviar o e-mail.");
   } catch (error) { alert(error.message || "Falha ao atualizar o agendamento."); }
+};
+
+let pickupQrScannerInstance=null;
+let pickupQrScannerStarting=false;
+let pickupQrBusy=false;
+let activePickupScan=null;
+
+function ensurePickupScannerLibrary(){
+ if(window.Html5Qrcode)return Promise.resolve(window.Html5Qrcode);
+ if(window.__printtechScannerLoading)return window.__printtechScannerLoading;
+ window.__printtechScannerLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js";
+  script.onload=()=>window.Html5Qrcode?resolve(window.Html5Qrcode):reject(new Error("Não foi possível iniciar o leitor de QR Code."));
+  script.onerror=()=>reject(new Error("Não foi possível carregar o leitor. Verifique sua conexão."));
+  document.head.appendChild(script);
+ });
+ return window.__printtechScannerLoading;
+}
+function setPickupScannerStatus(message,kind){
+ const target=byId("pickup-scanner-status");
+ if(target){target.textContent=message||"";target.className="pickup-scanner-status"+(kind?" "+kind:"");}
+}
+window.startPickupQrScanner=async function(){
+ if(pickupQrScannerStarting)return;
+ if(!(await userIsAdmin()))return;
+ pickupQrScannerStarting=true;
+ const start=byId("pickup-camera-start"),stop=byId("pickup-camera-stop");
+ if(start){start.disabled=true;start.textContent="Abrindo câmera…";}
+ try{
+  await ensurePickupScannerLibrary();
+  if(!pickupQrScannerInstance)pickupQrScannerInstance=new window.Html5Qrcode("pickup-qr-reader",{verbose:false});
+  await pickupQrScannerInstance.start(
+   {facingMode:"environment"},
+   {fps:10,qrbox:{width:250,height:250},aspectRatio:1},
+   async decodedText=>{
+    if(pickupQrBusy)return;
+    pickupQrBusy=true;
+    try{
+     await stopPickupQrScanner();
+     await processPickupQrValue(decodedText);
+    }finally{pickupQrBusy=false;}
+   },
+   ()=>{}
+  );
+  if(start){start.textContent="Câmera ativa";start.disabled=true;}
+  if(stop)stop.disabled=false;
+  setPickupScannerStatus("Câmera ativa. Aponte para o QR Code de retirada do cliente.","success");
+ }catch(error){
+  const msg=String(error&&error.message||error);
+  setPickupScannerStatus(/permission|notallowed|denied/i.test(msg)?"Permita o acesso à câmera nas configurações do navegador e tente novamente.":("Não foi possível abrir a câmera: "+msg),"error");
+  if(start){start.disabled=false;start.textContent="Tentar abrir câmera";}
+  if(stop)stop.disabled=true;
+ }finally{pickupQrScannerStarting=false;}
+};
+window.stopPickupQrScanner=async function(){
+ const start=byId("pickup-camera-start"),stop=byId("pickup-camera-stop");
+ try{
+  if(pickupQrScannerInstance&&pickupQrScannerInstance.isScanning)await pickupQrScannerInstance.stop();
+ }catch(error){console.warn("Não foi possível parar a câmera:",error);}
+ if(stop)stop.disabled=true;
+ if(start){start.disabled=false;start.textContent="Abrir câmera";}
+};
+function parsePickupQrValue(value){
+ const raw=String(value||"").trim();
+ let match=raw.match(/^PRINTTECH3D\|PICKUP\|([^|]+)\|([a-f0-9]{64})$/i);
+ if(match)return {type:"customer",orderDocId:match[1],qrToken:match[2].toLowerCase(),raw:raw};
+ match=raw.match(/^PRINTTECH3D\|BAG\|([A-F0-9]{8})$/i);
+ if(match)return {type:"bag",pickupCode:match[1].toUpperCase(),raw:raw};
+ if(/^[A-F0-9]{8}$/i.test(raw))return {type:"code",pickupCode:raw.toUpperCase(),raw:raw};
+ throw new Error("Esse QR ou código não pertence ao sistema de retirada da PrintTech 3D.");
+}
+window.processPickupQrValue=async function(value){
+ const resultBox=byId("pickup-scanner-result");
+ if(!resultBox)return;
+ if(!pickupApiUrl){setPickupScannerStatus("Configure a URL da API de agendamento antes de usar o leitor.","error");return;}
+ setPickupScannerStatus("Validando código e consultando o pedido…","loading");
+ resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⏳</span><strong>Consultando pedido…</strong><small>Estamos verificando o código com segurança.</small></div>';
+ try{
+  const parsed=parsePickupQrValue(value);
+  const idToken=await currentUser.getIdToken(true);
+  let data;
+  if(parsed.type==="customer"){
+   data=await callPickupApi(pickupApiUrl,{action:"adminLookupQr",qrData:parsed.raw,idToken:idToken});
+   activePickupScan={...data,qrToken:parsed.qrToken,customerQrVerified:true};
+  }else{
+   data=await callPickupApi(pickupApiUrl,{action:"adminLookupCode",pickupCode:parsed.pickupCode,idToken:idToken});
+   activePickupScan={...data,qrToken:"",customerQrVerified:false};
+  }
+  renderPickupScannerResult();
+  if(activePickupScan.customerQrVerified)setPickupScannerStatus("QR do cliente validado. Confira os produtos antes de entregar.","success");
+  else setPickupScannerStatus("Etiqueta identificada. Agora leia também o QR do cliente para autorizar a retirada.","success");
+ }catch(error){
+  activePickupScan=null;
+  resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⚠️</span><strong>Não foi possível localizar a retirada</strong><small>'+esc(error.message||"Confira o QR Code e tente novamente.")+'</small></div>';
+  setPickupScannerStatus(error.message||"Falha ao validar o código.","error");
+ }
+};
+window.lookupPickupManualCode=async function(){
+ const input=byId("pickup-manual-code");
+ const value=String(input?.value||"").trim().toUpperCase();
+ if(!value){setPickupScannerStatus("Digite o código de 8 caracteres que aparece no QR Code ou na etiqueta.","error");return;}
+ await processPickupQrValue(value);
+};
+function renderPickupScannerResult(){
+ const target=byId("pickup-scanner-result"),item=activePickupScan;
+ if(!target||!item)return;
+ const items=Array.isArray(item.items)?item.items:[];
+ const itemsHtml=items.length?items.map(product=>
+  '<div class="pickup-lookup-item"><span>'+esc(product.name)+' × '+Math.max(1,Number(product.quantity)||1)+(product.color?" · "+esc(product.color):"")+'</span></div>'
+ ).join(""):'<div class="muted" style="font-size:11px">Nenhum item detalhado neste pedido.</div>';
+ const date=/^\d{4}-\d{2}-\d{2}$/.test(item.date||"")?new Date(item.date+"T12:00:00").toLocaleDateString("pt-BR",{weekday:"short",day:"2-digit",month:"long",year:"numeric"}):"—";
+ const statusInfo=item.customerQrVerified
+  ?'<div class="pickup-lookup-pill">QR DO CLIENTE VALIDADO</div>'
+  :'<div class="pickup-lookup-warning">A etiqueta foi localizada, mas a retirada ainda não está autorizada. Leia agora o QR Code que está no celular do cliente.</div>';
+ target.innerHTML=
+  '<div class="pickup-lookup-card">'+
+   '<div class="pickup-lookup-top"><h4>Pedido '+esc(item.orderNumber)+'</h4>'+statusInfo+'</div>'+
+   '<div class="pickup-lookup-customer"><strong>'+esc(item.customerName)+'</strong><span>'+esc(item.customerPhone||item.customerEmail||"Contato não cadastrado")+'</span></div>'+
+   '<div class="pickup-lookup-datetime"><div class="pickup-lookup-info"><small>DATA AGENDADA</small><strong>'+esc(date)+'</strong></div><div class="pickup-lookup-info"><small>HORÁRIO</small><strong>'+esc(item.time||"—")+'</strong></div></div>'+
+   '<div class="pickup-lookup-items"><h5>Itens da encomenda</h5>'+itemsHtml+'</div>'+
+   '<div class="pickup-lookup-code"><span>CÓDIGO DA SACOLA</span><strong>'+esc(item.pickupCode||"—")+'</strong></div>'+
+   '<div class="pickup-lookup-actions">'+
+    '<button class="btn pickup-lookup-print" type="button" onclick="printPickupBagLabel()">🖨️ Imprimir etiqueta da sacola</button>'+
+    '<button class="btn btn-primary" type="button" onclick="completePickupFromScanner()" '+(item.customerQrVerified?"":"disabled")+'>✓ Confirmar entrega ao cliente</button>'+
+    '<button class="btn btn-outline" type="button" onclick="clearPickupScannerResult()">Limpar consulta</button>'+
+   '</div>'+
+   '<p class="muted" style="font-size:10px;line-height:1.5">Confira o nome e os itens. Só confirme depois de entregar fisicamente a sacola ao cliente.</p>'+
+  '</div>';
+}
+window.clearPickupScannerResult=function(){
+ activePickupScan=null;
+ const target=byId("pickup-scanner-result");
+ if(target)target.innerHTML='<div class="pickup-scanner-empty"><span>📦</span><strong>Nenhum pedido localizado</strong><small>Leia o QR Code do próximo cliente.</small></div>';
+ setPickupScannerStatus("Pronto para uma nova leitura.");
+ if(byId("pickup-manual-code"))byId("pickup-manual-code").value="";
+};
+window.completePickupFromScanner=async function(){
+ const item=activePickupScan;
+ if(!item||!item.customerQrVerified||!item.qrToken){setPickupScannerStatus("Leia o QR Code do cliente antes de confirmar a entrega.","error");return;}
+ if(!confirm("Confirma que entregou o pedido "+item.orderNumber+" ao cliente "+item.customerName+"? Esta ação não poderá ser desfeita."))return;
+ try{
+  const idToken=await currentUser.getIdToken(true);
+  const result=await callPickupApi(pickupApiUrl,{action:"adminComplete",orderDocId:item.orderDocId,qrToken:item.qrToken,idToken:idToken});
+  setPickupScannerStatus("Retirada registrada com sucesso! O QR Code foi invalidado.","success");
+  const target=byId("pickup-scanner-result");
+  if(target)target.innerHTML='<div class="pickup-scanner-empty"><span>✅</span><strong>Pedido '+esc(item.orderNumber)+' retirado!</strong><small>A retirada foi registrada, o código foi invalidado'+(result.emailSent===false?" e o e-mail não pôde ser enviado.":".")+'</small><button class="btn btn-outline" type="button" onclick="clearPickupScannerResult()">Próxima retirada</button></div>';
+  activePickupScan=null;
+ }catch(error){setPickupScannerStatus(error.message||"Não foi possível registrar a retirada.","error");}
+};
+function ensurePickupQrLibraryAdmin(){
+ if(window.QRCode)return Promise.resolve(window.QRCode);
+ if(window.__printtechQrLoading)return window.__printtechQrLoading;
+ window.__printtechQrLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  script.onload=()=>window.QRCode?resolve(window.QRCode):reject(new Error("Não foi possível preparar o QR Code da etiqueta."));
+  script.onerror=()=>reject(new Error("Não foi possível carregar o gerador de QR Code."));
+  document.head.appendChild(script);
+ });
+ return window.__printtechQrLoading;
+}
+window.printPickupBagLabel=async function(){
+ const item=activePickupScan;
+ if(!item){setPickupScannerStatus("Localize um pedido antes de imprimir a etiqueta.","error");return;}
+ try{
+  await ensurePickupQrLibraryAdmin();
+  const holder=document.createElement("div");
+  new window.QRCode(holder,{text:"PRINTTECH3D|BAG|"+item.pickupCode,width:190,height:190,colorDark:"#111111",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+  await new Promise(resolve=>setTimeout(resolve,80));
+  const canvas=holder.querySelector("canvas"),img=holder.querySelector("img");
+  const qrSrc=canvas?canvas.toDataURL("image/png"):img?.src;
+  if(!qrSrc)throw new Error("Não foi possível gerar a imagem da etiqueta.");
+  const popup=window.open("","_blank","width=600,height=700");
+  if(!popup)throw new Error("O navegador bloqueou a janela de impressão. Permita pop-ups para este site.");
+  popup.document.open();
+  popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta '+esc(item.orderNumber)+'</title><style>@page{size:80mm 55mm;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#111}.label{width:74mm;min-height:48mm;display:flex;align-items:center;gap:4mm;padding:2mm}.qr{width:32mm;height:32mm;object-fit:contain}.copy{min-width:0}.brand{font-size:9pt;font-weight:800;letter-spacing:.04em}.order{font-size:13pt;font-weight:800;margin:3mm 0 1mm}.name{font-size:9pt;margin-bottom:2mm}.code-label{font-size:7pt;color:#555;font-weight:700;letter-spacing:.08em}.code{font-size:17pt;font-weight:900;letter-spacing:.12em;margin-top:1mm}.note{font-size:6.5pt;color:#555;margin-top:2mm}</style></head><body><div class="label"><img class="qr" src="'+qrSrc+'"><div class="copy"><div class="brand">PRINTTECH 3D</div><div class="order">'+esc(item.orderNumber)+'</div><div class="name">'+esc(item.customerName)+'</div><div class="code-label">CÓDIGO DA SACOLA</div><div class="code">'+esc(item.pickupCode)+'</div><div class="note">Etiqueta de identificação da encomenda</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
+  popup.document.close();
+ }catch(error){setPickupScannerStatus(error.message||"Não foi possível imprimir a etiqueta.","error");}
 };
 
 function renderAdminOrders() {

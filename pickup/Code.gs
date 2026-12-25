@@ -6,7 +6,7 @@
  */
 const PICKUP = Object.freeze({
   PROJECT_ID: "printlab-3d-15611",
-  FIREBASE_API_KEY: "AIzaSyCYbtviQhNFA-h5REyIRXeXr5LKGBzUKA",
+  FIREBASE_API_KEY: "AIzaSyCYbtviQhNFA-h5REyIRXrX5LKGBzUKA",
   FIRESTORE_BASE: "https://firestore.googleapis.com/v1/projects/printlab-3d-15611/databases/(default)/documents",
   TIME_ZONE: "America/Sao_Paulo",
   MAX_DAYS_AHEAD: 45,
@@ -19,20 +19,35 @@ function doGet() {
 }
 
 function doPost(e) {
+  const params = (e && e.parameter) || {};
+  const raw = String(e && e.postData && e.postData.contents || "");
+  let body = params;
   try {
-    const raw = e && e.postData && e.postData.contents ? e.postData.contents : "";
-    const body = JSON.parse(raw || "{}");
-    const action = String(body.action || "");
+    if (/^\s*\{/.test(raw)) body = JSON.parse(raw);
+  } catch (_) {
+    return json_({ok:false,error:"Não foi possível interpretar a solicitação."});
+  }
+  const action = String(body.action || "");
+  const requestId = String(body.requestId || "");
+  try {
     const user = verifyFirebaseUser_(String(body.idToken || ""));
-    if (action === "book") return json_(bookPickup_(body, user));
-    if (action === "cancel") return json_(cancelPickup_(body, user));
-    if (action === "availability") return json_(getAvailability_(body, user));
-    throw new Error("Operação de agendamento desconhecida.");
+    let result;
+    if (action === "book") result = bookPickup_(body, user);
+    else if (action === "cancel") result = cancelPickup_(body, user);
+    else if (action === "availability") result = getAvailability_(body, user);
+    else if (action === "adminConfirm") result = adminConfirmPickup_(body, user);
+    else if (action === "adminCancel") result = adminCancelPickup_(body, user);
+    else if (action === "adminComplete") result = adminCompletePickup_(body, user);
+    else throw new Error("Operação de agendamento desconhecida.");
+    const response = Object.assign({ok:true}, result || {});
+    if (requestId) return postMessageResponse_({channel:"PRINTTECH_PICKUP",requestId:requestId,ok:true,data:response});
+    return json_(response);
   } catch (error) {
-    return json_({ok:false,error:safeError_(error)});
+    const message = safeError_(error);
+    if (requestId) return postMessageResponse_({channel:"PRINTTECH_PICKUP",requestId:requestId,ok:false,error:message});
+    return json_({ok:false,error:message});
   }
 }
-
 function bookPickup_(body, user) {
   const orderId = validDocumentId_(body.orderDocId);
   const date = String(body.date || "");
@@ -46,51 +61,27 @@ function bookPickup_(body, user) {
     const store = getFirestoreDocument_("settings", "store") || {};
     const schedule = normalizeSchedule_(store.pickupSchedule);
     validateSlot_(date, time, schedule);
-
     const booked = Array.isArray(store.pickupBookedSlots) ? store.pickupBookedSlots.map(String) : [];
-    const previous = order.pickupAppointment && order.pickupAppointment.status === "agendada"
-      ? String(order.pickupAppointment.slotKey || "") : "";
-
-    if (previous === slotKey) {
-      return {ok:true,appointment:order.pickupAppointment,alreadyBooked:true,emailSent:false};
-    }
+    const current = order.pickupAppointment || {};
+    const previous = isActiveAppointment_(current) ? String(current.slotKey || "") : "";
+    if (previous === slotKey) return {appointment:current,alreadyBooked:true,emailSent:false};
     if (booked.indexOf(slotKey) >= 0) throw new Error("Esse horário acabou de ser reservado. Escolha outro.");
-
     const nextBooked = booked.filter(function (key) { return key !== previous; });
     nextBooked.push(slotKey);
-
-    patchFirestoreDocument_("settings", "store", {
-      pickupBookedSlots: nextBooked,
-      updatedAt: new Date().toISOString()
-    }, ["pickupBookedSlots", "updatedAt"]);
-
-    const appointment = {
-      date:date,
-      time:time,
-      slotKey:slotKey,
-      status:"agendada",
-      scheduledAt:new Date().toISOString()
-    };
+    patchFirestoreDocument_("settings", "store", {pickupBookedSlots:nextBooked,updatedAt:new Date().toISOString()}, ["pickupBookedSlots","updatedAt"]);
+    const appointment = {date:date,time:time,slotKey:slotKey,status:"pendente_confirmacao",scheduledAt:new Date().toISOString()};
     try {
-      patchFirestoreDocument_("orders", orderId, {
-        pickupAppointment:appointment,
-        updatedAt:new Date().toISOString()
-      }, ["pickupAppointment", "updatedAt"]);
+      patchFirestoreDocument_("orders", orderId, {pickupAppointment:appointment,updatedAt:new Date().toISOString()}, ["pickupAppointment","updatedAt"]);
     } catch (error) {
-      patchFirestoreDocument_("settings", "store", {
-        pickupBookedSlots:booked,
-        updatedAt:new Date().toISOString()
-      }, ["pickupBookedSlots", "updatedAt"]);
+      patchFirestoreDocument_("settings", "store", {pickupBookedSlots:booked,updatedAt:new Date().toISOString()}, ["pickupBookedSlots","updatedAt"]);
       throw error;
     }
-
     const emailSent = sendPickupEmail_(order, user, appointment, "booked");
-    return {ok:true,appointment:appointment,emailSent:emailSent};
+    return {appointment:appointment,emailSent:emailSent};
   } finally {
     lock.releaseLock();
   }
 }
-
 function cancelPickup_(body, user) {
   const orderId = validDocumentId_(body.orderDocId);
   const lock = LockService.getScriptLock();
@@ -99,39 +90,21 @@ function cancelPickup_(body, user) {
     const order = getFirestoreDocument_("orders", orderId);
     if (!order || order.userId !== user.uid) throw new Error("Pedido não encontrado nesta conta.");
     const current = order.pickupAppointment;
-    if (!current || current.status !== "agendada") throw new Error("Este pedido não possui uma retirada agendada.");
-    const store = getFirestoreDocument_("settings", "store") || {};
-    const booked = Array.isArray(store.pickupBookedSlots) ? store.pickupBookedSlots.map(String) : [];
-    const nextBooked = booked.filter(function (key) { return key !== String(current.slotKey || ""); });
-
-    patchFirestoreDocument_("settings", "store", {
-      pickupBookedSlots:nextBooked,
-      updatedAt:new Date().toISOString()
-    }, ["pickupBookedSlots", "updatedAt"]);
-
-    const cancelled = Object.assign({}, current, {
-      status:"cancelada",
-      cancelledAt:new Date().toISOString()
-    });
+    if (!isActiveAppointment_(current)) throw new Error("Este pedido não possui uma retirada ativa.");
+    releasePickupSlot_(current);
+    const cancelled = Object.assign({}, current, {status:"cancelada",cancelledAt:new Date().toISOString(),cancelledBy:"cliente"});
     try {
-      patchFirestoreDocument_("orders", orderId, {
-        pickupAppointment:cancelled,
-        updatedAt:new Date().toISOString()
-      }, ["pickupAppointment", "updatedAt"]);
+      patchFirestoreDocument_("orders", orderId, {pickupAppointment:cancelled,updatedAt:new Date().toISOString()}, ["pickupAppointment","updatedAt"]);
     } catch (error) {
-      patchFirestoreDocument_("settings", "store", {
-        pickupBookedSlots:booked,
-        updatedAt:new Date().toISOString()
-      }, ["pickupBookedSlots", "updatedAt"]);
+      restorePickupSlot_(current);
       throw error;
     }
-    const emailSent = sendPickupEmail_(order, user, current, "cancelled");
-    return {ok:true,appointment:cancelled,emailSent:emailSent};
+    const emailSent = sendPickupEmail_(order, user, cancelled, "cancelled");
+    return {appointment:cancelled,emailSent:emailSent};
   } finally {
     lock.releaseLock();
   }
 }
-
 function getAvailability_(body, user) {
   const orderId = validDocumentId_(body.orderDocId);
   const order = getFirestoreDocument_("orders", orderId);
@@ -140,34 +113,53 @@ function getAvailability_(body, user) {
   const schedule = normalizeSchedule_(store.pickupSchedule);
   const date = String(body.date || "");
   const booked = Array.isArray(store.pickupBookedSlots) ? store.pickupBookedSlots.map(String) : [];
-  const ownSlot = order.pickupAppointment && order.pickupAppointment.status === "agendada"
-    ? String(order.pickupAppointment.slotKey || "") : "";
-  return {ok:true,slots:buildSlots_(date,schedule).filter(function (time) {
+  const own = order.pickupAppointment || {};
+  const ownSlot = isActiveAppointment_(own) ? String(own.slotKey || "") : "";
+  return {slots:buildSlots_(date,schedule).filter(function (time) {
     const key = date + "|" + time;
     return booked.indexOf(key) < 0 || key === ownSlot;
   })};
 }
-
 function assertOrderCanBook_(order, user) {
   if (!order || order.userId !== user.uid) throw new Error("Pedido não encontrado nesta conta.");
   if (order.status !== "pronto_retirada") throw new Error("O agendamento fica disponível somente quando o pedido estiver pronto para retirada.");
-  if (order.pickupAppointment && order.pickupAppointment.status === "retirada") {
-    throw new Error("Esta encomenda já foi retirada.");
-  }
+  if (order.pickupAppointment && order.pickupAppointment.status === "retirada") throw new Error("Esta encomenda já foi retirada.");
 }
-
+function isActiveAppointment_(appointment) {
+  return !!appointment && ["pendente_confirmacao","confirmada","agendada"].indexOf(String(appointment.status || "")) >= 0;
+}
+function releasePickupSlot_(appointment) {
+  const store = getFirestoreDocument_("settings", "store") || {};
+  const booked = Array.isArray(store.pickupBookedSlots) ? store.pickupBookedSlots.map(String) : [];
+  const next = booked.filter(function (key) { return key !== String(appointment.slotKey || ""); });
+  patchFirestoreDocument_("settings", "store", {pickupBookedSlots:next,updatedAt:new Date().toISOString()}, ["pickupBookedSlots","updatedAt"]);
+}
+function restorePickupSlot_(appointment) {
+  const store = getFirestoreDocument_("settings", "store") || {};
+  const booked = Array.isArray(store.pickupBookedSlots) ? store.pickupBookedSlots.map(String) : [];
+  const key = String(appointment.slotKey || "");
+  if (key && booked.indexOf(key) < 0) booked.push(key);
+  patchFirestoreDocument_("settings", "store", {pickupBookedSlots:booked,updatedAt:new Date().toISOString()}, ["pickupBookedSlots","updatedAt"]);
+}
+function assertAdmin_(user) {
+  const admin = getFirestoreDocument_("admins", user.uid);
+  if (!admin || admin.active !== true) throw new Error("Acesso administrativo não autorizado.");
+}
 function normalizeSchedule_(value) {
   const s = value && typeof value === "object" ? value : {};
+  const validTime = function (v, fallback) {
+    const value = String(v || "");
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
+  };
   return {
     enabled:s.enabled === true,
     days:Array.isArray(s.days) ? s.days.map(Number).filter(function (d) { return Number.isInteger(d) && d >= 0 && d <= 6; }) : [1,2,3,4,5,6],
-    openTime:/^\d{2}:\d{2}$/.test(String(s.openTime || "")) ? String(s.openTime) : "09:00",
-    closeTime:/^\d{2}:\d{2}$/.test(String(s.closeTime || "")) ? String(s.closeTime) : "18:00",
+    openTime:validTime(s.openTime,"09:00"),
+    closeTime:validTime(s.closeTime,"18:00"),
     intervalMinutes:[15,30,60,120].indexOf(Number(s.intervalMinutes)) >= 0 ? Number(s.intervalMinutes) : 60,
-    blockedDates:Array.isArray(s.blockedDates) ? s.blockedDates.map(String) : []
+    blockedDates:Array.isArray(s.blockedDates) ? s.blockedDates.map(String).filter(function (d) { return /^\d{4}-\d{2}-\d{2}$/.test(d); }).slice(0,120) : []
   };
 }
-
 function validateSlot_(date, time, schedule) {
   if (!schedule.enabled) throw new Error("Os agendamentos estão temporariamente indisponíveis.");
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) throw new Error("Data ou horário inválido.");
@@ -219,17 +211,86 @@ function sendPickupEmail_(order, user, appointment, mode) {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) return false;
   const name = String(customer.name || "Cliente").slice(0,100);
   const orderNumber = String(order.orderId || "PrintTech 3D");
-  const booked = mode === "booked";
-  const subject = booked ? "Retirada agendada — " + orderNumber : "Agendamento cancelado — " + orderNumber;
-  const body = booked
-    ? "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi agendada.\nPedido: "+orderNumber+"\nData: "+appointment.date.split("-").reverse().join("/")+"\nHorário: "+appointment.time+"\n\nAguardamos você!\nPrintTech 3D"
-    : "Olá, "+name+"!\n\nO agendamento de retirada do pedido "+orderNumber+" foi cancelado.\n\nEntre na Área do Cliente para escolher outro horário.\nPrintTech 3D";
+  let subject, body;
+  if (mode === "confirmed") {
+    subject = "Retirada confirmada — " + orderNumber;
+    body = "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi confirmada.\\nPedido: "+orderNumber+"\\nData: "+appointment.date.split("-").reverse().join("/")+"\\nHorário: "+appointment.time+"\\n\\nAguardamos você!\\nPrintTech 3D";
+  } else if (mode === "cancelled") {
+    subject = "Agendamento cancelado — " + orderNumber;
+    body = "Olá, "+name+"!\\n\\nO agendamento de retirada do pedido "+orderNumber+" foi cancelado.\\n\\nEntre na Área do Cliente para escolher outro horário.\\nPrintTech 3D";
+  } else if (mode === "completed") {
+    subject = "Retirada concluída — " + orderNumber;
+    body = "Olá, "+name+"!\\n\\nRegistramos a retirada do pedido "+orderNumber+". Obrigado por comprar na PrintTech 3D!\\n\\nPrintTech 3D";
+  } else {
+    subject = "Solicitação de retirada recebida — " + orderNumber;
+    body = "Olá, "+name+"!\\n\\nRecebemos sua solicitação de retirada na PrintTech 3D. O horário ficará reservado enquanto aguardamos a confirmação da loja.\\nPedido: "+orderNumber+"\\nData solicitada: "+appointment.date.split("-").reverse().join("/")+"\\nHorário: "+appointment.time+"\\n\\nVocê receberá outro e-mail quando a loja confirmar.\\nPrintTech 3D";
+  }
   try {
     MailApp.sendEmail({to:to,subject:subject,name:"PrintTech 3D",body:body});
     return true;
   } catch (error) {
-    console.error("Falha ao enviar confirmação de retirada: "+error);
+    console.error("Falha ao enviar e-mail de retirada: "+error);
     return false;
+  }
+}
+function adminConfirmPickup_(body, user) {
+  assertAdmin_(user);
+  const orderId = validDocumentId_(body.orderDocId);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(PICKUP.LOCK_WAIT_MS);
+  try {
+    const order = getFirestoreDocument_("orders", orderId);
+    if (!order || order.status !== "pronto_retirada") throw new Error("Pedido não está pronto para retirada.");
+    const current = order.pickupAppointment;
+    if (!isActiveAppointment_(current)) throw new Error("Não existe um horário ativo para confirmar.");
+    if (current.status === "confirmada") return {appointment:current,alreadyConfirmed:true,emailSent:false};
+    const confirmed = Object.assign({}, current, {status:"confirmada",confirmedAt:new Date().toISOString()});
+    patchFirestoreDocument_("orders", orderId, {pickupAppointment:confirmed,updatedAt:new Date().toISOString()}, ["pickupAppointment","updatedAt"]);
+    const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, confirmed, "confirmed");
+    return {appointment:confirmed,emailSent:emailSent};
+  } finally {
+    lock.releaseLock();
+  }
+}
+function adminCancelPickup_(body, user) {
+  assertAdmin_(user);
+  const orderId = validDocumentId_(body.orderDocId);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(PICKUP.LOCK_WAIT_MS);
+  try {
+    const order = getFirestoreDocument_("orders", orderId);
+    const current = order && order.pickupAppointment;
+    if (!order || !isActiveAppointment_(current)) throw new Error("Não existe um agendamento ativo para cancelar.");
+    releasePickupSlot_(current);
+    const cancelled = Object.assign({}, current, {status:"cancelada",cancelledAt:new Date().toISOString(),cancelledBy:"loja"});
+    try {
+      patchFirestoreDocument_("orders", orderId, {pickupAppointment:cancelled,updatedAt:new Date().toISOString()}, ["pickupAppointment","updatedAt"]);
+    } catch (error) {
+      restorePickupSlot_(current);
+      throw error;
+    }
+    const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, cancelled, "cancelled");
+    return {appointment:cancelled,emailSent:emailSent};
+  } finally {
+    lock.releaseLock();
+  }
+}
+function adminCompletePickup_(body, user) {
+  assertAdmin_(user);
+  const orderId = validDocumentId_(body.orderDocId);
+  const lock = LockService.getScriptLock();
+  lock.waitLock(PICKUP.LOCK_WAIT_MS);
+  try {
+    const order = getFirestoreDocument_("orders", orderId);
+    const current = order && order.pickupAppointment;
+    if (!order || !isActiveAppointment_(current)) throw new Error("Não existe uma retirada ativa para concluir.");
+    releasePickupSlot_(current);
+    const completed = Object.assign({}, current, {status:"retirada",completedAt:new Date().toISOString()});
+    patchFirestoreDocument_("orders", orderId, {pickupAppointment:completed,status:"concluido",updatedAt:new Date().toISOString()}, ["pickupAppointment","status","updatedAt"]);
+    const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, completed, "completed");
+    return {appointment:completed,emailSent:emailSent};
+  } finally {
+    lock.releaseLock();
   }
 }
 
@@ -326,4 +387,11 @@ function authorizePickupApi() {
   const store=getFirestoreDocument_("settings","store");
   Logger.log("Acesso ao Firestore confirmado. Configurações de retirada: "+Boolean(store && store.pickupSchedule));
   return true;
+}
+
+
+function postMessageResponse_(message) {
+  const json = JSON.stringify(message).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
+  const html = '<!doctype html><html><head><meta charset="utf-8"></head><body><script>(function(){var m=' + json + ';try{window.parent.postMessage(m,"*");}catch(e){}})();</script></body></html>';
+  return HtmlService.createHtmlOutput(html).setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }

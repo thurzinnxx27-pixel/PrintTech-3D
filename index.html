@@ -5102,25 +5102,34 @@ window.savePickupSchedule = async function() {
 function callPickupApi(url, payload) {
   return new Promise((resolve,reject) => {
     if (!url) { reject(new Error("A URL da API de retirada ainda não foi configurada.")); return; }
-    const requestId = "pickup_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
-    const frame = document.createElement("iframe"), frameName = "pickup_frame_" + requestId;
-    frame.name = frameName; frame.style.display = "none"; document.body.appendChild(frame);
-    let finished = false;
-    const cleanup = () => { window.removeEventListener("message", onMessage); clearTimeout(timer); frame.remove(); };
-    const onMessage = event => {
-      if (event.source !== frame.contentWindow || !event.data || event.data.channel !== "PRINTTECH_PICKUP" || event.data.requestId !== requestId) return;
-      finished = true; cleanup();
-      if (event.data.ok && event.data.data) resolve(event.data.data);
-      else reject(new Error(event.data.error || "Não foi possível concluir o agendamento."));
+    const callbackName = "__printtechAdminPickup_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const script = document.createElement("script");
+    let finished = false, timer = null;
+    const cleanup = () => {
+      if (timer) clearTimeout(timer);
+      script.onerror = null;
+      script.remove();
+      try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
     };
-    window.addEventListener("message", onMessage);
-    const timer = setTimeout(() => { if (!finished) { cleanup(); reject(new Error("O serviço de agendamento demorou para responder. Confira se o Apps Script foi publicado como aplicativo da Web.")); } },30000);
-    const form = document.createElement("form");
-    form.method = "POST"; form.action = url; form.target = frameName; form.style.display = "none";
-    Object.entries(Object.assign({},payload,{requestId})).forEach(([key,value]) => {
-      const input = document.createElement("input"); input.type = "hidden"; input.name = key; input.value = String(value ?? ""); form.appendChild(input);
-    });
-    document.body.appendChild(form); form.submit(); form.remove();
+    const finish = (error, data) => {
+      if (finished) return;
+      finished = true; cleanup();
+      if (error) reject(error); else resolve(data);
+    };
+    window[callbackName] = response => {
+      if (!response || response.ok !== true) {
+        finish(new Error(response && response.error ? response.error : "A API retornou uma resposta inválida."));
+        return;
+      }
+      finish(null, response);
+    };
+    script.onerror = () => finish(new Error("Não foi possível acessar a API de retirada. Confira a implantação do Apps Script."));
+    timer = setTimeout(() => finish(new Error("A operação demorou mais de 20 segundos. Tente novamente.")), 20000);
+    const separator = url.includes("?") ? "&" : "?";
+    script.src = url + separator + "payload=" + encodeURIComponent(JSON.stringify(payload)) +
+      "&callback=" + encodeURIComponent(callbackName) + "&nocache=" + Date.now();
+    script.async = true;
+    document.head.appendChild(script);
   });
 }
 function renderAdminPickupAppointments() {

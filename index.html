@@ -2002,7 +2002,6 @@ input::-webkit-strong-password-auto-fill-button {
         <button class="tab" data-tab="orders" onclick="switchTab('orders')">Pedidos</button>
         <button class="tab" data-tab="pickupScanner" onclick="switchTab('pickupScanner')">📷 Leitor QR</button>
         <button class="tab" data-tab="production" onclick="switchTab('production')">🏭 Produção</button>
-        <button class="tab" data-tab="packaging" onclick="switchTab('packaging')">📦 Central de Embalagem</button>
         <button class="tab" data-tab="quotes" onclick="switchTab('quotes')">✉️ Orçamentos</button>
         <button class="tab" data-tab="products" onclick="switchTab('products')">Produtos</button>
         <button class="tab" data-tab="kits" onclick="switchTab('kits')">🎁 Fazer um kit</button>
@@ -2021,15 +2020,6 @@ input::-webkit-strong-password-auto-fill-button {
   <div class="card" style="margin-bottom:14px"><h4>Capacidade diária da impressora</h4><div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><label class="field" style="max-width:220px;flex:1"><span>Horas disponíveis por dia</span><input id="production-hours-day" type="number" min="0.5" max="24" step="0.5" value="8"></label><button class="btn btn-primary" onclick="saveProductionSettings()">Salvar capacidade</button></div><small class="muted">Horas que você pretende deixar a Bambu Lab A1 mini imprimindo por dia.</small></div>
   <div class="card" style="margin-bottom:14px"><h4>Fila de impressão</h4><div id="production-queue"><div class="empty">Carregando fila…</div></div></div>
   <div class="card"><h4>Produtos sem tempo cadastrado</h4><p class="muted">Cadastre o tempo médio de impressão em cada produto.</p><div id="production-missing-times"></div></div>
-</section>
-<section id="tab-packaging" class="hidden">
-  <div class="packaging-page">
-    <div class="packaging-intro"><div class="packaging-intro-icon">📦</div><div><h3>Central de Embalagem</h3><p>Confira cada unidade do pedido antes de liberar para retirada ou entrega. A conferência não altera o status de entrega.</p></div></div>
-    <div class="packaging-toolbar"><label class="field"><span>Exibir pedidos</span><select id="packaging-filter" onchange="renderPackagingCenter()"><option value="pending">Aguardando embalagem</option><option value="packed">Já embalados</option><option value="all">Todos</option></select></label><div class="packaging-scan-actions"><button class="btn btn-primary" id="packaging-camera-start" type="button" onclick="startPackagingScanner()">📷 Ler QR dos produtos</button><button class="btn btn-outline" id="packaging-camera-stop" type="button" onclick="stopPackagingScanner()" disabled>Parar câmera</button></div></div>
-    <div class="packaging-scanner-wrap"><div id="packaging-qr-reader" class="packaging-qr-reader"><div class="packaging-camera-placeholder"><span>📷</span><strong>Leitor desligado</strong><small>Abra a câmera e aponte para o QR Code de uma unidade do pedido.</small></div></div><div class="packaging-scanner-copy"><strong>Conferência por QR Code</strong><p>Imprima as etiquetas de cada pedido e leia o código de cada peça. Cada leitura confirma somente uma unidade.</p><div id="packaging-scanner-status" class="packaging-scanner-status" role="status" aria-live="polite">A câmera será iniciada quando você clicar em “Ler QR dos produtos”.</div></div></div>
-    <div id="packaging-orders-list"><div class="empty">Carregando pedidos para embalagem…</div></div>
-    <div class="packaging-history-note">O histórico fica salvo no pedido no Firebase. Embalar um pedido não confirma pagamento, retirada nem entrega.</div>
-  </div>
 </section>
 <section id="tab-orders" class="hidden">
   <div class="card pickup-admin-card" id="pickup-admin-card">
@@ -5273,9 +5263,7 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "pickupScanner", "production", "packaging", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
-  if (name === "packaging") renderPackagingCenter();
-  if (name !== "packaging" && packagingScannerInstance?.isScanning) window.stopPackagingScanner();
+  ["overview", "orders", "pickupScanner", "production", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
   if (name === "production") renderProductionDashboard();
   if (name === "quotes") { renderQuoteProductOptions(); loadAdminQuotes(); }
   if (name === "accounts") loadAdminAccounts();
@@ -5297,7 +5285,7 @@ function subscribeAdminOrders() {
       if (newest) showToast(`Novo pedido recebido: ${newest.orderId || newest.id}`);
     }
     orders = nextOrders;
-    renderAdminOrders(); renderAdminPickupAppointments(); renderStats(); renderSalesReport(); renderAdminOverview(); renderProductionDashboard(); renderPackagingCenter();
+    renderAdminOrders(); renderAdminPickupAppointments(); renderStats(); renderSalesReport(); renderAdminOverview(); renderProductionDashboard();
     isFirstOrdersLoad = false;
   }, error => {
     console.error("Erro ao carregar pedidos administrativos:", error);
@@ -5310,7 +5298,6 @@ function unsubscribeAdminOrders() {
   renderAdminOrders();
   renderStats();
   renderSalesReport();
-  renderPackagingCenter();
 }
 function renderAdminOverview(){
   const target=byId('admin-overview-content');if(!target)return;
@@ -5782,135 +5769,9 @@ window.printPickupBagLabel=async function(){
   const qrSrc=canvas?canvas.toDataURL("image/png"):img?.src;
   if(!qrSrc)throw new Error("Não foi possível gerar a imagem da etiqueta.");
   popup.document.open();
-  popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta '+esc(item.orderNumber)+'</title><style>@page{size:80mm 55mm;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#111}.label{width:74mm;min-height:48mm;display:flex;align-items:center;gap:4mm;padding:2mm}.qr{width:32mm;height:32mm;object-fit:contain}.copy{min-width:0}.brand{font-size:9pt;font-weight:800;letter-spacing:.04em}.order{font-size:13pt;font-weight:800;margin:3mm 0 1mm}.name{font-size:9pt;margin-bottom:2mm}.code-label{font-size:7pt;color:#555;font-weight:700;letter-spacing:.08em}.code{font-size:17pt;font-weight:900;letter-spacing:.12em;margin-top:1mm}.note{font-size:6.5pt;color:#555;margin-top:2mm}
-/* Central de Embalagem */
-.packaging-page{display:grid;gap:18px}
-.packaging-intro{display:flex;align-items:center;gap:14px;padding:20px;border:1px solid var(--border);border-radius:18px;background:var(--card)}
-.packaging-intro-icon{width:50px;height:50px;flex:0 0 50px;display:grid;place-items:center;border-radius:15px;background:var(--green-soft);font-size:25px}
-.packaging-intro h3{margin:0 0 5px;font-size:21px}.packaging-intro p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-.packaging-toolbar{display:flex;align-items:end;justify-content:space-between;gap:14px;flex-wrap:wrap}.packaging-toolbar .field{min-width:220px;max-width:300px;flex:1;margin:0}
-.packaging-scan-actions{display:flex;gap:8px;flex-wrap:wrap}
-.packaging-scanner-wrap{display:grid;grid-template-columns:minmax(220px,300px) 1fr;gap:16px;align-items:center;padding:16px;border:1px solid var(--border);border-radius:16px;background:var(--bg-soft)}
-.packaging-qr-reader{min-height:190px;overflow:hidden;border-radius:12px;background:#fff;color:#111}
-.packaging-camera-placeholder{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:18px;text-align:center;color:#667085}
-.packaging-camera-placeholder span{font-size:28px}.packaging-camera-placeholder strong{font-size:13px;color:#344054}.packaging-camera-placeholder small{font-size:11px;line-height:1.45}
-.packaging-scanner-copy strong{font-size:15px}.packaging-scanner-copy p{font-size:13px;color:var(--muted);line-height:1.5}
-.packaging-scanner-status{padding:10px 12px;border-radius:10px;background:var(--card);font-size:12px;color:var(--muted)}
-.packaging-scanner-status.success{color:#087443;background:#e9f8ef}.packaging-scanner-status.error{color:#b42318;background:#fff0ee}.packaging-scanner-status.loading{color:#8a5700;background:#fff7e6}
-.packaging-order-card{padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--card);margin-bottom:14px}
-.packaging-order-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
-.packaging-order-head h4{margin:0 0 4px;font-size:16px}.packaging-order-meta{font-size:12px;color:var(--muted)}
-.packaging-progress{height:8px;border-radius:20px;background:var(--bg-soft);overflow:hidden;margin:10px 0 14px}.packaging-progress>span{display:block;height:100%;border-radius:20px;background:var(--green);transition:width .2s}
-.packaging-unit-list{display:grid;gap:8px}.packaging-unit{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 12px;border:1px solid var(--border);border-radius:12px}
-.packaging-unit.is-verified{background:var(--green-soft);border-color:#8bd5a6}.packaging-unit-main{min-width:0;display:flex;align-items:center;gap:10px}
-.packaging-unit-check{width:27px;height:27px;flex:0 0 27px;border-radius:50%;display:grid;place-items:center;background:var(--bg-soft);font-weight:800}
-.packaging-unit.is-verified .packaging-unit-check{background:var(--green);color:white}
-.packaging-unit-name{font-size:13px;font-weight:750;overflow-wrap:anywhere}.packaging-unit-detail{font-size:11px;color:var(--muted);margin-top:2px}
-.packaging-unit button{flex:0 0 auto}.packaging-history-note{font-size:11px;color:var(--muted);line-height:1.5;padding:10px 2px}
-@media(max-width:650px){.packaging-scanner-wrap{grid-template-columns:1fr}.packaging-qr-reader,.packaging-camera-placeholder{min-height:170px}.packaging-order-card{padding:13px}.packaging-unit{align-items:flex-start}.packaging-unit button{padding:8px 10px;font-size:11px}.packaging-scan-actions{width:100%}.packaging-scan-actions button{flex:1}}
-
-</style></head><body><div class="label"><img class="qr" src="'+qrSrc+'"><div class="copy"><div class="brand">PRINTTECH 3D</div><div class="order">'+esc(item.orderNumber)+'</div><div class="name">'+esc(item.customerName)+'</div><div class="code-label">CÓDIGO DA SACOLA</div><div class="code">'+esc(item.bagCode)+'</div><div class="note">Etiqueta de identificação da encomenda</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
+  popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiqueta '+esc(item.orderNumber)+'</title><style>@page{size:80mm 55mm;margin:3mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;margin:0;color:#111}.label{width:74mm;min-height:48mm;display:flex;align-items:center;gap:4mm;padding:2mm}.qr{width:32mm;height:32mm;object-fit:contain}.copy{min-width:0}.brand{font-size:9pt;font-weight:800;letter-spacing:.04em}.order{font-size:13pt;font-weight:800;margin:3mm 0 1mm}.name{font-size:9pt;margin-bottom:2mm}.code-label{font-size:7pt;color:#555;font-weight:700;letter-spacing:.08em}.code{font-size:17pt;font-weight:900;letter-spacing:.12em;margin-top:1mm}.note{font-size:6.5pt;color:#555;margin-top:2mm}</style></head><body><div class="label"><img class="qr" src="'+qrSrc+'"><div class="copy"><div class="brand">PRINTTECH 3D</div><div class="order">'+esc(item.orderNumber)+'</div><div class="name">'+esc(item.customerName)+'</div><div class="code-label">CÓDIGO DA SACOLA</div><div class="code">'+esc(item.bagCode)+'</div><div class="note">Etiqueta de identificação da encomenda</div></div></div><script>window.onload=function(){setTimeout(function(){window.print()},250)};<\/script></body></html>');
   popup.document.close();
  }catch(error){setPickupScannerStatus(error.message||"Não foi possível imprimir a etiqueta.","error");}
-};
-
-
-/* Central de Embalagem — conferência individual persistida no próprio pedido. */
-let packagingScannerInstance = null;
-let packagingScannerBusy = false;
-function packagingUnitsForOrder(order){
-  const stored=Array.isArray(order.packaging?.units)?order.packaging.units:[];
-  const storedById=new Map(stored.map(unit=>[String(unit.id),unit]));
-  const units=[];
-  (Array.isArray(order.items)?order.items:[]).forEach((item,itemIndex)=>{
-    const rawQty=Number(item.qty??item.quantity??1);
-    const qty=Math.max(1,Math.min(100,Number.isFinite(rawQty)?Math.floor(rawQty):1));
-    for(let unitIndex=0;unitIndex<qty;unitIndex++){
-      const id=itemIndex+"-"+unitIndex,saved=storedById.get(id)||{};
-      units.push({id,itemIndex,unitIndex,name:item.name||"Produto",color:item.color||"",verified:saved.verified===true,verifiedAt:saved.verifiedAt||null});
-    }
-  });
-  return units;
-}
-function renderPackagingCenter(){
-  const target=byId("packaging-orders-list");if(!target)return;
-  const filter=byId("packaging-filter")?.value||"pending";
-  const eligible=(orders||[]).filter(order=>order.paymentStatus==="paid"&&(["producao","pronto_retirada"].includes(order.status)||!!order.packaging)).map(order=>({...order,_packagingUnits:packagingUnitsForOrder(order)}));
-  const visible=eligible.filter(order=>{
-    const done=order.packaging?.status==="packed"||(order._packagingUnits.length>0&&order._packagingUnits.every(unit=>unit.verified));
-    return filter==="all"||(filter==="packed"?done:!done);
-  }).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));
-  if(!visible.length){target.innerHTML='<div class="empty">'+(filter==="packed"?"Nenhum pedido embalado encontrado.":filter==="all"?"Nenhum pedido elegível para embalagem no momento.":"Não há pedidos aguardando embalagem. Quando um pedido pago estiver em produção ou pronto, ele aparecerá aqui.")+'</div>';return;}
-  target.innerHTML=visible.map(order=>{
-    const units=order._packagingUnits,verified=units.filter(unit=>unit.verified).length,total=units.length,done=total>0&&verified===total;
-    const customer=order.customer||{},number=order.orderId||order.id,date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleDateString("pt-BR"):"";
-    const rows=units.map(unit=>{
-      const detail=[unit.color?"Cor: "+unit.color:"","Unidade "+(unit.unitIndex+1)].filter(Boolean).join(" · ");
-      return '<div class="packaging-unit '+(unit.verified?"is-verified":"")+'"><div class="packaging-unit-main"><span class="packaging-unit-check">'+(unit.verified?"✓":"•")+'</span><div><div class="packaging-unit-name">'+esc(unit.name)+'</div><div class="packaging-unit-detail">'+esc(detail)+(unit.verified?" · Conferido":" · Aguardando conferência")+'</div></div></div>'+(unit.verified?'<span class="muted" style="font-size:11px;font-weight:700">Conferido</span>':'<button class="btn btn-outline btn-sm" type="button" onclick="verifyPackagingUnit(\''+esc(order.id)+'\',\''+unit.id+'\')">Conferir</button>')+'</div>';
-    }).join("");
-    return '<article class="packaging-order-card"><div class="packaging-order-head"><div><h4>Pedido '+esc(number)+'</h4><div class="packaging-order-meta">'+esc(customer.name||"Cliente")+(date?" · "+date:"")+' · '+total+' unidade(s)</div></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><span class="status '+(done?"st-concluido":"st-producao")+'">'+(done?"Embalagem concluída":verified+" de "+total+" conferido(s)")+'</span><button class="btn btn-outline btn-sm" type="button" onclick="printPackagingLabels(\''+esc(order.id)+'\')">Imprimir QR das peças</button></div></div><div class="packaging-progress"><span style="width:'+(total?Math.round(verified/total*100):0)+'%"></span></div><div class="packaging-unit-list">'+rows+'</div>'+(done?'<p style="margin:13px 0 0;color:var(--green-dark);font-size:12px;font-weight:750">✓ Todos os itens foram conferidos e a embalagem está concluída. O status de retirada/entrega não foi alterado.</p>':'')+'</article>';
-  }).join("");
-}
-function setPackagingScannerStatus(message,kind){
-  const target=byId("packaging-scanner-status");if(target){target.textContent=message||"";target.className="packaging-scanner-status"+(kind?" "+kind:"");}
-}
-window.startPackagingScanner=async function(){
-  if(packagingScannerBusy||packagingScannerInstance?.isScanning)return;
-  if(!(await userIsAdmin()))return;
-  const start=byId("packaging-camera-start"),stop=byId("packaging-camera-stop");packagingScannerBusy=true;
-  if(start){start.disabled=true;start.textContent="Abrindo câmera…";}
-  try{
-    await ensurePickupScannerLibrary();
-    if(!packagingScannerInstance)packagingScannerInstance=new window.Html5Qrcode("packaging-qr-reader",{verbose:false});
-    await packagingScannerInstance.start({facingMode:"environment"},{fps:10,qrbox:{width:230,height:230},aspectRatio:1},async decoded=>{
-      if(packagingScannerBusy)return;packagingScannerBusy=true;
-      try{await window.stopPackagingScanner();const match=String(decoded||"").trim().match(/^PRINTTECH3D\|PACK\|([^|]+)\|([0-9]+-[0-9]+)$/);if(!match)throw new Error("Este QR Code não é uma etiqueta de produto da Central de Embalagem.");await window.verifyPackagingUnit(match[1],match[2],true);}
-      catch(error){setPackagingScannerStatus(error.message||"Não foi possível conferir este QR Code.","error");}
-      finally{packagingScannerBusy=false;}
-    },()=>{});
-    if(start){start.disabled=true;start.textContent="Câmera ativa";}if(stop)stop.disabled=false;
-    setPackagingScannerStatus("Câmera ativa. Aponte para o QR Code de uma peça.","success");
-  }catch(error){
-    setPackagingScannerStatus(/permission|notallowed|denied/i.test(String(error.message||error))?"Permita o acesso à câmera nas configurações do navegador.":("Não foi possível abrir a câmera: "+(error.message||error)),"error");
-    if(start){start.disabled=false;start.textContent="Tentar abrir câmera";}
-  }finally{packagingScannerBusy=false;}
-};
-window.stopPackagingScanner=async function(){
-  const start=byId("packaging-camera-start"),stop=byId("packaging-camera-stop");
-  try{if(packagingScannerInstance?.isScanning)await packagingScannerInstance.stop();}catch(error){console.warn("Leitor da embalagem:",error);}
-  if(stop)stop.disabled=true;if(start){start.disabled=false;start.textContent="📷 Ler QR dos produtos";}
-};
-window.verifyPackagingUnit=async function(orderId,unitId,fromQr=false){
-  if(!(await userIsAdmin()))return;
-  try{
-    const ref=doc(db,"orders",orderId),snap=await getDoc(ref);if(!snap.exists())throw new Error("Pedido não encontrado.");
-    const data=snap.data(),units=packagingUnitsForOrder({...data,id:orderId}),selected=units.find(unit=>unit.id===String(unitId));
-    if(!selected)throw new Error("Esta unidade não pertence ao pedido.");
-    if(selected.verified){setPackagingScannerStatus("Esta peça já havia sido conferida.","success");return;}
-    const now=new Date().toISOString(),updated=units.map(unit=>unit.id===String(unitId)?{...unit,verified:true,verifiedAt:now}:unit),allDone=updated.length>0&&updated.every(unit=>unit.verified),old=data.packaging||{};
-    const packaging={status:allDone?"packed":"in_progress",units:updated.map(unit=>({id:unit.id,itemIndex:unit.itemIndex,unitIndex:unit.unitIndex,name:unit.name,color:unit.color,verified:unit.verified,verifiedAt:unit.verifiedAt||null})),startedAt:old.startedAt||now,updatedAt:now,completedAt:allDone?now:null};
-    await updateDoc(ref,{packaging,updatedAt:serverTimestamp()});
-    const label=selected.name+(selected.color?" · "+selected.color:"");
-    setPackagingScannerStatus(allDone?"Última peça conferida! Embalagem concluída para o pedido "+(data.orderId||orderId)+".":(fromQr?"QR lido: ":"")+"Conferido: "+label+".","success");
-    showToast(allDone?"Todos os itens conferidos. Embalagem concluída!":"Produto conferido com sucesso.");
-    const local=orders.find(order=>order.id===orderId);if(local)local.packaging=packaging;renderPackagingCenter();
-  }catch(error){setPackagingScannerStatus(error.message||"Não foi possível salvar a conferência.","error");if(!fromQr)alert(error.message||"Não foi possível conferir o produto.");}
-};
-window.printPackagingLabels=async function(orderId){
-  if(!(await userIsAdmin()))return;const order=(orders||[]).find(item=>item.id===orderId);
-  if(!order){alert("Pedido não encontrado.");return;}const units=packagingUnitsForOrder(order);
-  if(!units.length){alert("Este pedido não possui produtos para conferir.");return;}
-  const popup=window.open("","_blank","width=760,height=800");if(!popup){alert("Permita pop-ups para imprimir as etiquetas.");return;}
-  try{
-    await ensurePickupQrLibraryAdmin();const labels=[];
-    for(const unit of units){
-      const holder=document.createElement("div");new window.QRCode(holder,{text:"PRINTTECH3D|PACK|"+order.id+"|"+unit.id,width:180,height:180,colorDark:"#111111",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
-      await new Promise(resolve=>setTimeout(resolve,25));const canvas=holder.querySelector("canvas"),img=holder.querySelector("img"),src=canvas?canvas.toDataURL("image/png"):img?.src;
-      if(!src)throw new Error("Não foi possível gerar um dos QR Codes.");
-      labels.push({src,name:unit.name,color:unit.color,unit:unit.unitIndex+1});
-    }
-    popup.document.open();popup.document.write('<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Etiquetas de embalagem</title><style>@page{size:A4;margin:10mm}*{box-sizing:border-box}body{font-family:Arial,sans-serif;color:#111;margin:0}.head{margin-bottom:8mm}.head strong{font-size:16pt}.head small{display:block;margin-top:3px;color:#555}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm}.label{border:1px solid #bbb;border-radius:3mm;padding:3mm;display:flex;align-items:center;gap:3mm;break-inside:avoid;min-height:34mm}.label img{width:27mm;height:27mm}.name{font-size:9pt;font-weight:700}.detail{font-size:7pt;color:#555;margin-top:2mm}</style></head><body><div class="head"><strong>PRINTTECH 3D · Pedido '+esc(order.orderId||order.id)+'</strong><small>Etiquetas individuais para conferência na Central de Embalagem</small></div><div class="grid">'+labels.map(label=>'<div class="label"><img src="'+label.src+'"><div><div class="name">'+esc(label.name)+'</div><div class="detail">'+esc(label.color||"")+' · Unidade '+label.unit+'</div></div></div>').join("")+'</div><script>window.onload=function(){setTimeout(function(){window.print()},300)};<\/script></body></html>');popup.document.close();
-  }catch(error){popup.close();alert(error.message||"Não foi possível preparar as etiquetas.");}
 };
 
 function renderAdminOrders() {

@@ -220,6 +220,7 @@ async function renderCustomerPickupQr(order){
   target.innerHTML="";
   new window.QRCode(target,{text:qrData,width:140,height:140,colorDark:"#102018",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
  }catch(error){
+  delete target.dataset.qrData;
   target.innerHTML='<div class="pickup-customer-qr-wait">Não foi possível gerar o QR agora. Atualize a página para tentar novamente.</div>';
   console.error("Falha ao gerar QR de retirada:",error);
  }

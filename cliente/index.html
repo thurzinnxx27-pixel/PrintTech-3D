@@ -87,7 +87,7 @@ function renderOrders(){
   const rows=(o.items||[]).map(it=>'<div class="order-item"><span>'+esc(it.name||"Item")+' · '+(Number(it.qty??it.quantity)||1)+' un.'+(it.color?" · "+esc(it.color):"")+'</span><strong>'+money(it.lineTotal??(Number(it.price??it.unitPrice)||0)*(Number(it.qty??it.quantity)||1))+'</strong></div>').join("");
   const paid=o.paymentStatus==="paid";
   return '<article class="order"><div class="order-head"><div><h3>Pedido '+esc(o.orderId||o.id)+'</h3><div class="muted">Realizado em '+dateOf(o.createdAt)+(o.origin==="presencial"||o.origin==="encomenda_presencial"?" · Atendimento presencial":"")+'</div></div><span class="tag '+cls+'">'+label+'</span></div>'+timeline(o.status)+'<div class="order-body"><div class="items">'+(rows||'<span class="muted">Itens não informados.</span>')+'</div><div><div class="total">'+total+'</div><div class="muted" style="text-align:right;margin-top:5px">'+(paid?"Pagamento confirmado":o.paymentStatus==="pending_payment"?"Aguardando pagamento":"Pagamento: "+esc(o.paymentStatus||"A combinar"))+'</div></div></div>'+(o.paymentMethod?'<p class="muted" style="margin-top:10px">Forma de pagamento: '+esc(o.paymentMethod)+'</p>':"")+(o.shippingStatus?'<p class="muted">Frete: '+esc(o.shippingStatus==="quoted"?"Cotado":o.shippingStatus==="free"?"Sem frete":"Em atualização")+'</p>':"")+'</article>';
- }).join("");
+ }).join("")renderReceipts();renderNotifications();;
 }
 
 function renderReceipts(){
@@ -129,7 +129,7 @@ function stopListeners(){if(unsubOrders){unsubOrders();unsubOrders=null}if(unsub
 function startListeners(user){
  stopListeners();
  unsubOrders=onSnapshot(query(collection(db,"orders"),where("userId","==",user.uid)),snap=>{orders=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders()},err=>{$("ordersList").innerHTML='<div class="empty">Não foi possível carregar seus pedidos. Verifique sua conexão e tente novamente.</div>';console.error(err)});
- unsubRequests=onSnapshot(query(collection(db,"customRequests"),where("userId","==",user.uid)),snap=>{requests=snap.docs.map(d=>({id:d.id,...d.data()}));renderRequests()},err=>{$("requestsList").innerHTML='<div class="empty">Não foi possível carregar suas encomendas.</div>';console.error(err)});
+ unsubRequests=onSnapshot(query(collection(db,"customRequests"),where("userId","==",user.uid)),snap=>{requests=snap.docs.map(d=>({id:d.id,...d.data()}));renderRequests();renderNotifications()},err=>{$("requestsList").innerHTML='<div class="empty">Não foi possível carregar suas encomendas.</div>';console.error(err)});
 }
 function showUser(user){
  $("loginScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("logout").classList.remove("hidden");

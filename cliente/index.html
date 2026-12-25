@@ -117,6 +117,17 @@
  .pickup-actions .btn{width:100%}
 }
 
+
+/* QR de retirada do cliente */
+.pickup-customer-qr{display:flex;align-items:center;gap:16px;margin:14px 0;padding:15px;border:1px solid #cbead6;border-radius:14px;background:#f2fbf5}
+.pickup-customer-qr-code{width:156px;height:156px;flex:0 0 156px;display:grid;place-items:center;padding:8px;border-radius:10px;background:#fff;border:1px solid #e4eee7}
+.pickup-customer-qr-code img,.pickup-customer-qr-code canvas{display:block;max-width:100%;height:auto!important}
+.pickup-customer-qr-copy{min-width:0}
+.pickup-customer-qr-copy strong{display:block;color:#176b39;font-size:20px;letter-spacing:.12em;margin:5px 0}
+.pickup-customer-qr-copy p{font-size:12px;color:#416b50;line-height:1.5;margin:0}
+.pickup-customer-qr-wait{font-size:11px;color:var(--muted);padding:12px}
+@media(max-width:460px){.pickup-customer-qr{align-items:flex-start;gap:10px;padding:11px}.pickup-customer-qr-code{width:116px;height:116px;flex-basis:116px}.pickup-customer-qr-copy strong{font-size:17px}}
+
 </style>
 </head>
 <body>
@@ -183,6 +194,37 @@ function timeline(status){
  return '<div class="timeline">'+stages.map((x,i)=>'<div class="step '+(i<current?"done":i===current?"current":"")+'"><div class="dot">'+(i<current?"✓":i+1)+'</div>'+x[1]+'</div>').join("")+'</div>';
 }
 
+function ensurePickupQrLibrary(){
+ if(window.QRCode)return Promise.resolve(window.QRCode);
+ if(window.__printtechQrLoading)return window.__printtechQrLoading;
+ window.__printtechQrLoading=new Promise((resolve,reject)=>{
+  const script=document.createElement("script");
+  script.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";
+  script.onload=()=>window.QRCode?resolve(window.QRCode):reject(new Error("Não foi possível preparar o QR Code."));
+  script.onerror=()=>reject(new Error("Não foi possível carregar o gerador de QR Code. Verifique sua conexão."));
+  document.head.appendChild(script);
+ });
+ return window.__printtechQrLoading;
+}
+async function renderCustomerPickupQr(order){
+ const appointment=order.pickupAppointment||{};
+ if(appointment.status!=="confirmada"||!appointment.qrToken||!appointment.pickupCode)return;
+ const target=$("pickup-customer-qr-"+order.id);
+ if(!target)return;
+ const qrData="PRINTTECH3D|PICKUP|"+order.id+"|"+appointment.qrToken;
+ if(target.dataset.qrData===qrData)return;
+ target.dataset.qrData=qrData;
+ try{
+  await ensurePickupQrLibrary();
+  if(!document.body.contains(target))return;
+  target.innerHTML="";
+  new window.QRCode(target,{text:qrData,width:140,height:140,colorDark:"#102018",colorLight:"#ffffff",correctLevel:window.QRCode.CorrectLevel.M});
+ }catch(error){
+  target.innerHTML='<div class="pickup-customer-qr-wait">Não foi possível gerar o QR agora. Atualize a página para tentar novamente.</div>';
+  console.error("Falha ao gerar QR de retirada:",error);
+ }
+}
+
 function todayPickupDate(){
  const parts=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Sao_Paulo",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
  const get=t=>parts.find(p=>p.type===t)?.value||"";
@@ -228,10 +270,11 @@ function renderPickupPanel(order){
  if(appointment.status==="retirada")return '<div class="pickup-box"><h4>Retirada concluída</h4><p>Esta encomenda já foi retirada. Obrigado por comprar na PrintTech 3D!</p></div>';
  const statusText=appointment.status==="pendente_confirmacao"?"Solicitação enviada · aguardando confirmação":active?"Retirada confirmada":"";
  const bookedInfo=active?'<div class="pickup-current"><strong>'+statusText+'</strong><br>Seu horário atual: '+currentDate.split("-").reverse().join("/")+' às '+esc(currentTime)+'.<br>Você pode escolher outro horário abaixo caso precise alterar.</div>':"";
+ const qrInfo=appointment.status==="confirmada"&&appointment.qrToken&&appointment.pickupCode?'<div class="pickup-customer-qr"><div class="pickup-customer-qr-code" id="pickup-customer-qr-'+id+'"><span class="pickup-customer-qr-wait">Gerando QR Code…</span></div><div class="pickup-customer-qr-copy"><span style="font-size:10px;font-weight:800;color:#568069">SEU CÓDIGO DE RETIRADA</span><strong>'+esc(appointment.pickupCode)+'</strong><p>Mostre este QR Code quando chegar para retirar seu pedido. Você também pode informar o código acima.</p></div></div>':"";
  if(!pickupApiUrl||!pickupScheduleEnabled)return '<div class="pickup-box"><h4>Agendar sua retirada</h4><p>Seu pedido está pronto, mas a agenda ainda não está disponível. Entre em contato com a loja para combinar a retirada.</p>'+bookedInfo+'</div>';
  const selected=currentDate,month=(selected||todayPickupDate()).slice(0,7);
  return '<div class="pickup-box" id="pickup-box-'+id+'" data-current-slot="'+(active?esc(currentDate+"|"+currentTime):"")+'">'+
-  '<h4>Agende sua retirada</h4><p>Escolha primeiro um dia verde no calendário. Em seguida, selecione um dos horários livres.</p>'+bookedInfo+
+  '<h4>Agende sua retirada</h4><p>Escolha primeiro um dia verde no calendário. Em seguida, selecione um dos horários livres.</p>'+bookedInfo+qrInfo+
   '<div class="pickup-layout">'+
    '<section class="pickup-section-card"><div class="pickup-step-label"><span class="pickup-step-number">1</span> ESCOLHA A DATA</div>'+
     pickupCalendarMarkup(order.id,month,selected)+
@@ -361,6 +404,7 @@ function renderOrders(){
  }).join("");
  sorted.forEach(order=>{
   const appointment=order.pickupAppointment||{};
+  if(order.status==="pronto_retirada"&&appointment.status==="confirmada"&&appointment.qrToken&&appointment.pickupCode){renderCustomerPickupQr(order);}
   if(order.status==="pronto_retirada"&&["pendente_confirmacao","confirmada","agendada"].includes(String(appointment.status||""))&&appointment.date&&pickupApiUrl&&pickupScheduleEnabled){
    loadPickupSlots(order.id,String(appointment.date),String(appointment.time||""),false);
   }

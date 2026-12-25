@@ -2178,7 +2178,7 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
   </div>
   <div class="cart-body hidden" id="cart-step-2">
     <form id="checkout-form">
-      <label class="field"><span>Como você deseja receber seu pedido? *</span><select id="c-fulfillment" required onchange="setFulfillmentMethod(this.value)"><option value="">Escolha uma opção</option><option value="pickup">Retirar no local</option><option value="local_delivery">Receber em casa (somente Santa Quitéria, Curitiba)</option></select></label>
+      <label class="field"><span>Como você deseja receber seu pedido? *</span><select id="c-fulfillment" required onchange="setFulfillmentMethod(this.value)"><option value="">Escolha uma opção</option><option value="pickup">Retirar no local</option><option value="local_delivery">Receber em casa (Curitiba inteira)</option></select></label>
       <div id="fulfillment-help" style="font-size:12px;color:var(--muted);margin:-6px 0 12px">Escolha retirada ou entrega para continuar.</div>
       <label class="field"><span>Nome completo *</span><input id="c-name" required placeholder="João Silva"></label>
       <label class="field"><span>WhatsApp para contato *</span><input id="c-phone" type="tel" required inputmode="tel" autocomplete="tel" placeholder="(11) 99999-9999" oninput="maskPhone(this)"></label>
@@ -4177,7 +4177,7 @@ window.setFulfillmentMethod = function(method) {
   if (help) help.textContent = method === "pickup"
     ? "Você poderá escolher o dia e horário da retirada quando o pedido estiver pronto."
     : method === "local_delivery"
-      ? "Entrega disponível exclusivamente no bairro Santa Quitéria, em Curitiba. O dia será combinado quando o pedido estiver pronto."
+      ? "Entrega disponível em toda Curitiba. O frete será calculado conforme a distância e informado antes do pagamento."
       : "Escolha retirada ou entrega para continuar.";
 };
 async function submitOrder() {
@@ -4193,8 +4193,8 @@ async function submitOrder() {
     const normalizeArea = value => String(value || "").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").trim().toLowerCase();
     const neighborhood = normalizeArea(byId("c-neighborhood").value);
     const city = normalizeArea(byId("c-city").value);
-    if (neighborhood !== "santa quiteria" || city !== "curitiba") {
-      alert("A entrega está disponível somente no bairro Santa Quitéria, em Curitiba. Para outros locais, escolha retirar no local.");
+    if (city !== "curitiba") {
+      alert("A entrega está disponível em Curitiba. Confira se o endereço informado fica na cidade de Curitiba, PR.");
       return;
     }
   }
@@ -4243,7 +4243,7 @@ async function submitOrder() {
       userId: currentUser.uid,
       customer,
       fulfillmentMethod,
-      fulfillmentRegion: fulfillmentMethod === "local_delivery" ? "Santa Quitéria, Curitiba" : null,
+      fulfillmentRegion: fulfillmentMethod === "local_delivery" ? "Curitiba, PR" : null,
       items: orderItems,
       productIds: [...new Set(orderItems.map(item => item.productId).filter(Boolean))],
       subtotal: roundMoney(subtotal),
@@ -5159,7 +5159,7 @@ function renderAdminOrders() {
     const customer = order.customer || {};
     const address = customer.address || [customer.street, customer.number, customer.neighborhood, customer.city, customer.state, customer.cep].filter(Boolean).join(", ");
     const shippingPending = order.shippingFee === null || order.shippingFee === undefined;
-    const fulfillmentLabel = order.fulfillmentMethod === "pickup" ? "Retirada no local" : order.fulfillmentMethod === "local_delivery" ? "Entrega · Santa Quitéria" : "";
+    const fulfillmentLabel = order.fulfillmentMethod === "pickup" ? "Retirada no local" : order.fulfillmentMethod === "local_delivery" ? "Entrega · Curitiba" : "";
     const totalLabel = shippingPending ? `${fmt(order.amountBeforeShipping ?? order.total)} + frete a cotar` : fmt(order.total);
     const paymentLabel = order.paymentStatus === "paid" ? "Pagamento confirmado" : order.paymentStatus === "awaiting_shipping_quote" ? "Aguardando cotação do frete" : "Aguardando Pix";
     const shippingLabel = order.shippingCarrier ? `${order.shippingCarrier}${order.shippingService ? ` · ${order.shippingService}` : ""}` : "";

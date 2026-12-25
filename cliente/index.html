@@ -141,6 +141,18 @@
 @keyframes ptMenuIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:600px){.pt-menu-trigger{width:40px;height:40px}}
 
+
+/* Evita o bloco/ícone interno de credenciais sobreposto pelo Chrome/Edge.
+   O preenchimento automático continua habilitado (autocomplete permanece ativo). */
+input::-webkit-credentials-auto-fill-button,
+input::-webkit-strong-password-auto-fill-button {
+  display: none !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  inline-size: 0 !important;
+  block-size: 0 !important;
+}
+
 </style>
 
 <link rel="manifest" href="/PrintTech-3D/cliente/manifest.webmanifest">

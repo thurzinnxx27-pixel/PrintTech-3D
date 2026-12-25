@@ -1,3 +1,3 @@
-self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
-// Network-only: do not cache private orders or authentication data.
+self.addEventListener('install',()=>self.skipWaiting());
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch',e=>{const u=new URL(e.request.url);const scope=new URL(self.registration.scope);if(e.request.mode!=='navigate'||u.origin!==scope.origin||![scope.pathname,scope.pathname+'index.html'].includes(u.pathname))return;e.respondWith(fetch(e.request).catch(()=>new Response('<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>PrintTech</title><h1>Sem conexão</h1><p>Conecte-se à internet e recarregue a página.</p></html>',{headers:{'Content-Type':'text/html; charset=utf-8'},status:503})));});

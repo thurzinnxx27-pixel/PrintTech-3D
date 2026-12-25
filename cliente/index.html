@@ -79,7 +79,7 @@ function renderOrders(){
  $("statOrders").textContent=orders.length;
  $("statActive").textContent=orders.filter(o=>o.status!=="concluido").length;
  $("statDone").textContent=orders.filter(o=>o.status==="concluido").length;
- if(!orders.length){$("ordersList").innerHTML='<div class="empty">Você ainda não tem pedidos vinculados à sua conta.<br><span class="muted">Quando uma encomenda for registrada usando esta conta, ela aparecerá aqui.</span></div>';return}
+ if(!orders.length){$("ordersList").innerHTML='<div class="empty">Você ainda não tem pedidos vinculados à sua conta.<br><span class="muted">Quando uma encomenda for registrada usando esta conta, ela aparecerá aqui.</span></div>';renderReceipts();renderNotifications();return}
  const sorted=[...orders].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
  $("ordersList").innerHTML=sorted.map(o=>{
   const [label,cls]=statusInfo(o.status),shipPending=o.shippingFee===null||o.shippingFee===undefined;

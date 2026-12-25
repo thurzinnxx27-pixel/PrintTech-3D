@@ -61,7 +61,7 @@
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,query,where,onSnapshot,doc,getDoc,setDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,where,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCYbtviQhNFA-h5REyIRNeoXr5LKGBzUKA",authDomain:"printlab-3d-15611.firebaseapp.com",projectId:"printlab-3d-15611",storageBucket:"printlab-3d-15611.firebasestorage.app",messagingSenderId:"54439366409",appId:"1:54439366409:web:4446f135e89365c3160dd8"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
@@ -96,7 +96,8 @@ function renderReceipts(){
  $("receiptsList").innerHTML=rows.map(o=>{const url=o.receiptUrl||o.receiptURL||o.paymentProofUrl||o.proofUrl;return '<div class="receipt-row"><div><strong>Pedido '+esc(o.orderId||o.id)+'</strong><small>'+(o.paymentStatus==="paid"?"Pagamento confirmado":esc(o.paymentStatus||"Pagamento a combinar"))+' · '+esc(o.paymentMethod||"Forma não informada")+'</small></div>'+(url&&/^https:\/\//i.test(url)?'<a class="btn outline" href="'+esc(url)+'" target="_blank" rel="noopener">Ver comprovante</a>':'<span class="muted">Sem arquivo anexado</span>')+'</div>'}).join("");
 }
 function renderWallet(){
- const points=Number(profileData.loyaltyPoints??profileData.points??profileData.rewardPoints??0)||0,goal=500,pct=Math.min(100,Math.round(points/goal*100));
+ const rawPoints=profileData.loyaltyPoints??profileData.points??profileData.rewardPoints;const points=Number(rawPoints)||0,goal=500,pct=Math.min(100,Math.round(points/goal*100));
+ if(rawPoints===undefined||rawPoints===null){$("walletContent").innerHTML='<div class="empty">Sua carteira está preparada, mas o saldo ainda não está disponível no cadastro atual. Vamos conectar o extrato ao sistema de fidelidade sem inventar pontos ou alterar seu saldo.</div>';return}
  $("walletContent").innerHTML='<div class="wallet-total"><span>Seu saldo disponível</span><strong>'+points.toLocaleString("pt-BR")+' pontos</strong><span>Continue comprando e avaliando produtos para acumular pontos.</span></div><div class="stat"><span>Próxima recompensa</span><strong>'+Math.max(0,goal-points)+' pontos restantes</strong><div style="height:9px;background:var(--border);border-radius:99px;overflow:hidden;margin-top:12px"><div style="height:100%;width:'+pct+'%;background:var(--green);border-radius:99px"></div></div><small class="muted">Meta inicial: 500 pontos.</small></div><div class="notice">O saldo é lido do cadastro da sua conta. O extrato detalhado depende do registro de fidelidade existente no sistema.</div>';
 }
 function renderNotifications(){
@@ -111,10 +112,10 @@ async function loadProfile(user){
  try{const snap=await getDoc(doc(db,"users",user.uid));profileData=snap.exists()?snap.data():{};}catch(e){profileData={};console.warn("Perfil indisponível",e)}
  $("profileName").value=profileData.name||profileData.displayName||user.displayName||"";
  $("profilePhone").value=profileData.phone||profileData.telefone||"";
- $("profileAddress").value=profileData.address||profileData.endereco||"";
+ $("profileAddress").value=profileData.street||profileData.address||"";
  $("profileCep").value=profileData.cep||"";
  $("profileCity").value=profileData.city||profileData.cidade||"";
- $("profilePhoto").value=profileData.photoURL||profileData.photoUrl||"";
+ $("profilePhoto").value=profileData.avatar||profileData.photoURL||profileData.photoUrl||"";
  $("profileNameLabel").textContent=$("profileName").value||"Seus dados";$("profileEmailLabel").textContent=user.email||"";
  updateAvatar();renderWallet();
 }
@@ -145,7 +146,7 @@ $("logout").addEventListener("click",async()=>{await signOut(auth);stopListeners
 $("refresh").addEventListener("click",()=>{if(auth.currentUser)startListeners(auth.currentUser)});
 
 $("profilePhoto").addEventListener("input",updateAvatar);$("profileName").addEventListener("input",updateAvatar);
-$("profileForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const b=$("saveProfile");b.disabled=true;b.textContent="Salvando...";try{const data={name:$("profileName").value.trim(),phone:$("profilePhone").value.trim(),address:$("profileAddress").value.trim(),cep:$("profileCep").value.trim(),city:$("profileCity").value.trim(),photoURL:$("profilePhoto").value.trim(),updatedAt:serverTimestamp()};await setDoc(doc(db,"users",currentUser.uid),data,{merge:true});profileData={...profileData,...data};$("profileStatus").textContent="Dados atualizados com sucesso.";$("profileNameLabel").textContent=data.name||"Seus dados";}catch(err){$("profileStatus").textContent=err.code==="permission-denied"?"O Firestore não permitiu salvar o perfil. As regras precisam autorizar cada cliente a editar somente o próprio documento.":err.message;}finally{b.disabled=false;b.textContent="Salvar meus dados";}});
+$("profileForm").addEventListener("submit",async e=>{e.preventDefault();if(!currentUser)return;const b=$("saveProfile");b.disabled=true;b.textContent="Salvando...";try{const data={name:$("profileName").value.trim(),email:currentUser.email||"",phone:$("profilePhone").value.trim(),street:$("profileAddress").value.trim(),cep:$("profileCep").value.trim(),city:$("profileCity").value.trim(),avatar:$("profilePhoto").value.trim()};await setDoc(doc(db,"users",currentUser.uid),data,{merge:true});profileData={...profileData,...data};$("profileStatus").textContent="Dados atualizados com sucesso.";$("profileNameLabel").textContent=data.name||"Seus dados";}catch(err){$("profileStatus").textContent=err.code==="permission-denied"?"O Firestore não permitiu salvar o perfil. As regras precisam autorizar cada cliente a editar somente o próprio documento.":err.message;}finally{b.disabled=false;b.textContent="Salvar meus dados";}});
 $("passwordForm").addEventListener("submit",async e=>{e.preventDefault();const u=auth.currentUser;if(!u||!u.email)return;const current=$("currentPassword").value,next=$("newPassword").value,confirm=$("confirmPassword").value;if(next.length<6){$("passwordStatus").textContent="A nova senha precisa ter pelo menos 6 caracteres.";return}if(next!==confirm){$("passwordStatus").textContent="As novas senhas não coincidem.";return}const b=$("changePassword");b.disabled=true;b.textContent="Atualizando...";try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,current));await updatePassword(u,next);$("passwordStatus").textContent="Senha alterada com sucesso.";e.target.reset();}catch(err){$("passwordStatus").textContent=err.code==="auth/wrong-password"?"A senha atual está incorreta.":err.code==="auth/requires-recent-login"?"Entre novamente na conta e tente outra vez.":err.message;}finally{b.disabled=false;b.textContent="Alterar senha";}});
 $("markNotifications").addEventListener("click",()=>{$("#notificationsList").querySelectorAll(".tag").forEach(t=>{t.textContent="Vista";t.classList.remove("green")});});
 

@@ -1814,8 +1814,29 @@ body:has(.cart-drawer.open) .wa-float{opacity:0;visibility:hidden;pointer-events
       <section id="tab-overview">
         <div class="card" style="margin-bottom:16px"><h3>Visão geral da PrintTech 3D</h3><p class="muted" style="font-size:13px">Indicadores atualizados com os dados do site.</p><div id="admin-overview-content"><div class="empty">Carregando indicadores…</div></div></div>
       </section>
-      <section id="tab-orders" class="hidden">
-        <div class="filters"><select id="order-filter" onchange="renderAdminOrders()"><option value="all">Todos os pedidos</option><option value="novo">Novos</option><option value="producao">Em produção</option><option value="enviado">Enviados</option><option value="concluido">Concluídos</option></select></div>
+      
+<section id="tab-orders" class="hidden">
+  <div class="card" id="pickup-admin-card" style="margin:0 0 18px;border:1px solid var(--border)">
+    <div class="admin-head"><div><h3>📅 Agendamento de retirada</h3><p class="muted" style="font-size:13px">Configure os horários disponíveis e acompanhe as retiradas solicitadas pelos clientes.</p></div></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px">
+      <label class="field" style="grid-column:1/-1"><span>URL do aplicativo de agendamento (Apps Script publicado)</span><input id="pickup-api-url" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url"></label>
+      <label class="field" style="display:flex;align-items:center;gap:9px"><input id="pickup-enabled" type="checkbox" style="width:auto"><span>Ativar agendamentos de retirada</span></label>
+      <label class="field"><span>Abre às</span><input id="pickup-open-time" type="time" value="09:00"></label>
+      <label class="field"><span>Fecha às</span><input id="pickup-close-time" type="time" value="18:00"></label>
+      <label class="field"><span>Intervalo entre horários</span><select id="pickup-interval"><option value="15">15 minutos</option><option value="30">30 minutos</option><option value="60" selected>1 hora</option><option value="120">2 horas</option></select></label>
+    </div>
+    <div style="margin:10px 0"><strong style="font-size:13px">Dias disponíveis</strong><div style="display:flex;flex-wrap:wrap;gap:12px;margin-top:9px">
+      <label><input type="checkbox" class="pickup-day" value="0"> Dom</label><label><input type="checkbox" class="pickup-day" value="1" checked> Seg</label><label><input type="checkbox" class="pickup-day" value="2" checked> Ter</label><label><input type="checkbox" class="pickup-day" value="3" checked> Qua</label><label><input type="checkbox" class="pickup-day" value="4" checked> Qui</label><label><input type="checkbox" class="pickup-day" value="5" checked> Sex</label><label><input type="checkbox" class="pickup-day" value="6" checked> Sáb</label>
+    </div></div>
+    <div style="display:flex;flex-wrap:wrap;align-items:end;gap:10px;margin-top:14px">
+      <label class="field" style="min-width:190px;margin:0"><span>Bloquear uma data</span><input id="pickup-block-date" type="date"></label>
+      <button class="btn btn-outline btn-sm" type="button" onclick="addPickupBlockedDate()">Bloquear data</button><button class="btn btn-primary btn-sm" type="button" onclick="savePickupSchedule()">Salvar configuração</button>
+    </div>
+    <div id="pickup-blocked-dates" style="display:flex;flex-wrap:wrap;gap:7px;margin-top:10px"></div><div id="pickup-settings-status" class="status" role="status"></div>
+    <hr style="border:0;border-top:1px solid var(--border);margin:20px 0"><h4 style="margin:0 0 8px">Retiradas agendadas</h4><div id="pickup-admin-appointments"><div class="empty">Carregando agendamentos...</div></div>
+  </div>
+
+        <div class="filters"><select id="order-filter" onchange="renderAdminOrders()"><option value="all">Todos os pedidos</option><option value="novo">Novos</option><option value="producao">Em produção</option><option value="pronto_retirada">Pronto para retirada</option><option value="enviado">Enviados</option><option value="concluido">Concluídos</option></select></div>
         <div id="orders-list"></div>
       </section>
 
@@ -2408,6 +2429,8 @@ let reviewSubmissionInProgress = false;
 let appliedCouponCode = "";
 let appliedDiscount = 0;
 let promotionCoupons = [];
+let pickupApiUrl = "";
+let pickupBlockedDates = [];
 let promotionContacts = [];
 let activeCoupon = null;
 let isExpress = false;
@@ -2419,6 +2442,7 @@ let pendingReceipt = null;
 const STATUS = {
   novo: { label: "Novo / aguardando pagamento", cls: "st-novo" },
   producao: { label: "Em produção", cls: "st-producao" },
+  pronto_retirada: { label: "Pronto para retirada", cls: "st-pronto" },
   enviado: { label: "Enviado", cls: "st-enviado" },
   concluido: { label: "Concluído / entregue", cls: "st-concluido" }
 };
@@ -4804,6 +4828,9 @@ function listenStoreSettings() {
     const storeSettings = snapshot.exists() ? snapshot.data() : {};
     storePaused = storeSettings.paused === true;
     promotionCoupons = Array.isArray(storeSettings.promotionCoupons) ? storeSettings.promotionCoupons : [];
+    pickupApiUrl = String(storeSettings.pickupApiUrl || "");
+    renderPickupSettings(storeSettings);
+    renderAdminPickupAppointments();
     const banner = byId("global-store-banner");
     const button = byId("btn-pause-store");
     banner.classList.toggle("hidden", !storePaused);
@@ -4889,7 +4916,7 @@ function subscribeAdminOrders() {
       if (newest) showToast(`Novo pedido recebido: ${newest.orderId || newest.id}`);
     }
     orders = nextOrders;
-    renderAdminOrders(); renderStats(); renderSalesReport(); renderAdminOverview();
+    renderAdminOrders(); renderAdminPickupAppointments(); renderStats(); renderSalesReport(); renderAdminOverview();
     isFirstOrdersLoad = false;
   }, error => {
     console.error("Erro ao carregar pedidos administrativos:", error);
@@ -4973,9 +5000,120 @@ function renderSalesReport() {
     <p class="report-note">* O lucro é uma estimativa sobre o valor dos produtos (sem frete), descontando o custo por unidade cadastrado em cada produto. Atualmente ${profitOrdersCount} de ${paidOrders.length} pedido(s) pago(s) têm custo cadastrado para todos os itens. Não inclui energia, manutenção, embalagem ou outros custos indiretos.</p>`;
 }
 
+
+function renderPickupSettings(settings = {}) {
+  const url = byId("pickup-api-url");
+  if (!url) return;
+  const schedule = settings.pickupSchedule && typeof settings.pickupSchedule === "object" ? settings.pickupSchedule : {};
+  url.value = String(settings.pickupApiUrl || "");
+  byId("pickup-enabled").checked = schedule.enabled === true;
+  byId("pickup-open-time").value = schedule.openTime || "09:00";
+  byId("pickup-close-time").value = schedule.closeTime || "18:00";
+  byId("pickup-interval").value = String([15,30,60,120].includes(Number(schedule.intervalMinutes)) ? Number(schedule.intervalMinutes) : 60);
+  const days = Array.isArray(schedule.days) ? schedule.days.map(Number) : [1,2,3,4,5,6];
+  document.querySelectorAll(".pickup-day").forEach(input => { input.checked = days.includes(Number(input.value)); });
+  pickupBlockedDates = Array.isArray(schedule.blockedDates) ? schedule.blockedDates.map(String) : [];
+  renderPickupBlockedDates();
+}
+function renderPickupBlockedDates() {
+  const target = byId("pickup-blocked-dates");
+  if (!target) return;
+  target.innerHTML = pickupBlockedDates.length ? pickupBlockedDates.slice().sort().map(date =>
+    '<span class="badge" style="display:inline-flex;align-items:center;gap:6px">' + date.split("-").reverse().join("/") +
+    ' <button type="button" class="icon-btn" style="width:22px;height:22px" aria-label="Remover data bloqueada" onclick="removePickupBlockedDate(&quot;'+esc(date)+'&quot;)">×</button></span>'
+  ).join("") : '<span class="muted" style="font-size:12px">Nenhuma data bloqueada.</span>';
+}
+window.addPickupBlockedDate = function() {
+  const input = byId("pickup-block-date");
+  const date = input.value;
+  if (!date) { showError("pickup-settings-status","Escolha uma data para bloquear."); return; }
+  if (pickupBlockedDates.includes(date)) { showError("pickup-settings-status","Essa data já está bloqueada."); return; }
+  pickupBlockedDates.push(date); pickupBlockedDates.sort(); input.value = "";
+  showError("pickup-settings-status",""); renderPickupBlockedDates();
+};
+window.removePickupBlockedDate = function(date) {
+  pickupBlockedDates = pickupBlockedDates.filter(value => value !== date);
+  renderPickupBlockedDates();
+};
+window.savePickupSchedule = async function() {
+  if (!(await userIsAdmin())) return;
+  const url = byId("pickup-api-url").value.trim();
+  const enabled = byId("pickup-enabled").checked;
+  if (url && !/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(url)) {
+    showError("pickup-settings-status","Cole a URL /exec da implantação publicada do Apps Script."); return;
+  }
+  if (enabled && !url) { showError("pickup-settings-status","Publique a API de agendamento e informe a URL antes de ativar os horários."); return; }
+  const openTime = byId("pickup-open-time").value, closeTime = byId("pickup-close-time").value;
+  if (!openTime || !closeTime || closeTime <= openTime) { showError("pickup-settings-status","O horário de fechamento precisa ser posterior à abertura."); return; }
+  const days = [...document.querySelectorAll(".pickup-day:checked")].map(input => Number(input.value));
+  if (enabled && !days.length) { showError("pickup-settings-status","Selecione pelo menos um dia de atendimento."); return; }
+  const schedule = {enabled,days,openTime,closeTime,intervalMinutes:Number(byId("pickup-interval").value),blockedDates:pickupBlockedDates.slice(0,120)};
+  const button = document.querySelector('#pickup-admin-card button[onclick="savePickupSchedule()"]');
+  if (button) { button.disabled = true; button.textContent = "Salvando..."; }
+  try {
+    await setDoc(doc(db,"settings","store"),{pickupApiUrl:url,pickupSchedule:schedule,pickupUpdatedAt:serverTimestamp()},{merge:true});
+    pickupApiUrl = url; showError("pickup-settings-status","Configuração salva com sucesso.");
+    showToast(enabled ? "Agendamentos de retirada ativados." : "Configuração de retirada salva.");
+  } catch (error) { showError("pickup-settings-status",firebaseMessage(error)); }
+  finally { if (button) { button.disabled = false; button.textContent = "Salvar configuração"; } }
+};
+function callPickupApi(url, payload) {
+  return new Promise((resolve,reject) => {
+    if (!url) { reject(new Error("A URL da API de retirada ainda não foi configurada.")); return; }
+    const requestId = "pickup_" + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    const frame = document.createElement("iframe"), frameName = "pickup_frame_" + requestId;
+    frame.name = frameName; frame.style.display = "none"; document.body.appendChild(frame);
+    let finished = false;
+    const cleanup = () => { window.removeEventListener("message", onMessage); clearTimeout(timer); frame.remove(); };
+    const onMessage = event => {
+      if (event.source !== frame.contentWindow || !event.data || event.data.channel !== "PRINTTECH_PICKUP" || event.data.requestId !== requestId) return;
+      finished = true; cleanup();
+      if (event.data.ok && event.data.data) resolve(event.data.data);
+      else reject(new Error(event.data.error || "Não foi possível concluir o agendamento."));
+    };
+    window.addEventListener("message", onMessage);
+    const timer = setTimeout(() => { if (!finished) { cleanup(); reject(new Error("O serviço de agendamento demorou para responder. Confira se o Apps Script foi publicado como aplicativo da Web.")); } },30000);
+    const form = document.createElement("form");
+    form.method = "POST"; form.action = url; form.target = frameName; form.style.display = "none";
+    Object.entries(Object.assign({},payload,{requestId})).forEach(([key,value]) => {
+      const input = document.createElement("input"); input.type = "hidden"; input.name = key; input.value = String(value ?? ""); form.appendChild(input);
+    });
+    document.body.appendChild(form); form.submit(); form.remove();
+  });
+}
+function renderAdminPickupAppointments() {
+  const target = byId("pickup-admin-appointments");
+  if (!target) return;
+  const active = orders.filter(order => ["pendente_confirmacao","confirmada","agendada"].includes(String(order.pickupAppointment?.status || ""))).sort((a,b) => {
+    const aa = String(a.pickupAppointment?.date || "") + String(a.pickupAppointment?.time || "");
+    const bb = String(b.pickupAppointment?.date || "") + String(b.pickupAppointment?.time || "");
+    return aa.localeCompare(bb);
+  });
+  if (!active.length) { target.innerHTML = '<div class="empty">Nenhuma retirada solicitada no momento.</div>'; return; }
+  target.innerHTML = active.map(order => {
+    const appointment = order.pickupAppointment, pending = appointment.status === "pendente_confirmacao", customer = order.customer || {};
+    const title = esc(order.orderId || order.id), name = esc(customer.name || "Cliente"), contact = esc(customer.phone || customer.email || "");
+    const date = String(appointment.date || "").split("-").reverse().join("/");
+    return '<article class="order-card" style="margin:9px 0"><div class="order-top"><div><span class="order-id">'+title+'</span><span class="order-date">'+name+' · '+contact+'</span></div><span class="badge '+(pending?"st-novo":"st-concluido")+'">'+(pending?"Aguardando confirmação":"Confirmada")+'</span></div><p style="margin:10px 0;font-weight:700">'+date+' às '+esc(appointment.time)+'</p><div style="display:flex;flex-wrap:wrap;gap:8px">'+(pending?'<button class="btn btn-primary btn-sm" onclick="adminPickupAction(&quot;adminConfirm&quot;,&quot;'+esc(order.id)+'&quot;)">Confirmar horário</button>':"")+'<button class="btn btn-outline btn-sm" onclick="adminPickupAction(&quot;adminComplete&quot;,&quot;'+esc(order.id)+'&quot;)">Marcar como retirado</button><button class="btn btn-outline btn-sm" onclick="adminPickupAction(&quot;adminCancel&quot;,&quot;'+esc(order.id)+'&quot;)">Cancelar agendamento</button></div></article>';
+  }).join("");
+}
+window.adminPickupAction = async function(action, orderId) {
+  if (!(await userIsAdmin())) return;
+  if (!pickupApiUrl) { alert("Configure e salve a URL da API de agendamento primeiro."); return; }
+  const labels = {adminConfirm:"confirmar este horário",adminCancel:"cancelar este agendamento",adminComplete:"registrar a retirada deste pedido"};
+  if (!confirm("Deseja "+labels[action]+"?")) return;
+  try {
+    const idToken = await currentUser.getIdToken(true);
+    const result = await callPickupApi(pickupApiUrl,{action:action,orderDocId:orderId,idToken:idToken});
+    showToast(action === "adminConfirm" ? "Horário confirmado e cliente avisado por e-mail." : action === "adminComplete" ? "Retirada registrada." : "Agendamento cancelado e horário liberado.");
+    if (result.emailSent === false) showToast("A alteração foi salva, mas não foi possível enviar o e-mail.");
+  } catch (error) { alert(error.message || "Falha ao atualizar o agendamento."); }
+};
+
 function renderAdminOrders() {
   const list = byId("orders-list");
   if (!list) return;
+  renderAdminPickupAppointments();
   const filter = byId("order-filter")?.value || "all";
   const filtered = filter === "all" ? orders : orders.filter(order => order.status === filter);
   if (!filtered.length) { list.innerHTML = '<div class="empty">Nenhum pedido.</div>'; return; }

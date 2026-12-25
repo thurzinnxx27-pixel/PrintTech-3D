@@ -5447,6 +5447,7 @@ function renderAdminPickupAppointments() {
     const status = String(appointment.status || "");
     const pending = status === "pendente_confirmacao";
     const confirmed = ["confirmada","agendada"].includes(status);
+    const needsCredentials = confirmed && (!appointment.qrToken || !appointment.pickupCode || !appointment.bagCode);
     const completed = status === "retirada";
     const cancelled = status === "cancelada";
     const statusLabel = pending ? "Aguardando confirmação" : confirmed ? "Confirmada" : completed ? "Retirada concluída" : "Cancelada";
@@ -5464,7 +5465,9 @@ function renderAdminPickupAppointments() {
       ? '<button class="btn btn-primary btn-sm" onclick="adminPickupAction(&quot;adminConfirm&quot;,&quot;' + orderId + '&quot;)">✓ Confirmar horário</button>' +
         '<button class="btn btn-outline btn-sm pickup-cancel-btn" onclick="adminPickupAction(&quot;adminCancel&quot;,&quot;' + orderId + '&quot;)">Cancelar</button>'
       : confirmed
-        ? '<button class="btn btn-primary btn-sm" onclick="switchTab(&quot;pickupScanner&quot;)">📷 Abrir leitor QR</button>' +
+        ? (needsCredentials
+          ? '<button class="btn btn-primary btn-sm" onclick="adminPickupAction(&quot;adminConfirm&quot;,&quot;' + orderId + '&quot;)">Gerar QR e códigos</button>'
+          : '<button class="btn btn-primary btn-sm" onclick="switchTab(&quot;pickupScanner&quot;)">📷 Abrir leitor QR</button>') +
           '<button class="btn btn-outline btn-sm pickup-cancel-btn" onclick="adminPickupAction(&quot;adminCancel&quot;,&quot;' + orderId + '&quot;)">Cancelar</button>'
         : "";
 
@@ -5498,7 +5501,10 @@ window.adminPickupAction = async function(action, orderId) {
   if(action==="adminComplete"){alert("Para registrar uma retirada, use a aba Leitor QR e leia o QR Code do cliente.");return;}
   if (!(await userIsAdmin())) return;
   if (!pickupApiUrl) { alert("Configure e salve a URL da API de agendamento primeiro."); return; }
-  const labels = {adminConfirm:"confirmar este horário",adminCancel:"cancelar este agendamento",adminComplete:"registrar a retirada deste pedido"};
+  const order = orders.find(item => item.id === orderId);
+  const existingAppointment = order && order.pickupAppointment || {};
+  const needsQr = action === "adminConfirm" && existingAppointment.status === "confirmada" && (!existingAppointment.qrToken || !existingAppointment.pickupCode || !existingAppointment.bagCode);
+  const labels = {adminConfirm:needsQr ? "gerar os códigos de retirada" : "confirmar este horário",adminCancel:"cancelar este agendamento",adminComplete:"registrar a retirada deste pedido"};
   if (!confirm("Deseja "+labels[action]+"?")) return;
   try {
     const idToken = await currentUser.getIdToken(true);

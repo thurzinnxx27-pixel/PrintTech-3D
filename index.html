@@ -1505,6 +1505,63 @@ input::-webkit-strong-password-auto-fill-button {
   block-size: 0 !important;
 }
 
+/* CENTRAL DE EMBALAGEM — integrada ao painel administrativo */
+#tab-packaging{max-width:1180px;margin:0 auto}
+.packing-header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+.packing-heading{display:flex;align-items:center;gap:13px;min-width:0}
+.packing-heading-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:var(--green-soft);font-size:23px}
+.packing-heading h3{margin:0 0 4px;font-size:20px}
+.packing-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
+.packing-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.packing-stat{padding:15px 17px;border:1px solid var(--border);border-radius:14px;background:var(--bg);box-shadow:var(--shadow-sm)}
+.packing-stat span{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
+.packing-stat strong{display:block;margin-top:5px;font-size:25px;line-height:1.2;letter-spacing:-.5px}
+.packing-filterbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 13px}
+.packing-filter{padding:9px 14px;border:1px solid var(--border);border-radius:999px;background:var(--bg);color:var(--muted);font:inherit;font-size:12px;font-weight:750;cursor:pointer;transition:.18s}
+.packing-filter.active{background:var(--green-soft);border-color:#a8e4bd;color:var(--green-dark)}
+.packing-orders{display:grid;gap:12px}
+.packing-order{min-width:0;padding:18px;border:1px solid var(--border);border-radius:16px;background:var(--bg);box-shadow:var(--shadow-sm)}
+.packing-order-top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.packing-order-top h4{margin:0 0 6px;font-size:16px}
+.packing-details{display:flex;gap:7px 13px;flex-wrap:wrap;color:var(--muted);font-size:11px}
+.packing-pill{flex:0 0 auto;padding:6px 10px;border-radius:999px;background:var(--green-soft);color:var(--green-dark);font-size:11px;font-weight:800}
+.packing-progress{height:7px;overflow:hidden;border-radius:99px;background:var(--bg-soft);margin:0 0 14px}
+.packing-progress span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#00AE42,#64cf8b);transition:width .2s}
+.packing-items{display:grid;gap:11px}
+.packing-item{padding:13px;border:1px solid var(--border);border-radius:13px;background:var(--bg)}
+.packing-item-title{font-size:13px;font-weight:800}
+.packing-item-title span{color:var(--muted);font-weight:600}
+.packing-item-sub{margin-top:4px;color:var(--muted);font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+.packing-units{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+.packing-unit{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--border);border-radius:11px;background:var(--bg-soft)}
+.packing-unit input{width:18px;height:18px;flex:0 0 18px;accent-color:var(--green);cursor:pointer}
+.packing-unit-copy{flex:1;min-width:0}
+.packing-unit-copy strong{display:block;font-size:11px}
+.packing-unit-copy span{display:block;margin-top:2px;color:var(--muted);font-size:10px}
+.packing-unit-actions{display:flex;align-items:center;gap:5px;flex:0 0 auto}
+.packing-qr-stash{position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}
+.packing-mini-btn{padding:7px 9px;border:1px solid var(--border);border-radius:9px;background:var(--bg);color:var(--text);font:inherit;font-size:10px;font-weight:750;cursor:pointer;white-space:nowrap}
+.packing-mini-btn:hover{border-color:var(--green);color:var(--green-dark)}
+.packing-order-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:14px;padding-top:13px;border-top:1px solid var(--border)}
+.packing-order-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.packing-order-actions .btn{font-size:12px}
+.packing-empty{padding:32px 18px;border:1px dashed var(--border);border-radius:14px;background:var(--bg);text-align:center;color:var(--muted);font-size:13px}
+.packing-empty strong{display:block;margin-bottom:5px;color:var(--text);font-size:14px}
+@media(max-width:650px){
+ .packing-header{align-items:flex-start;flex-direction:column}
+ .packing-header>.btn{width:100%}
+ .packing-stats{gap:7px}
+ .packing-stat{padding:12px 10px}
+ .packing-stat strong{font-size:21px}
+ .packing-stat span{font-size:9px;letter-spacing:.03em}
+ .packing-order{padding:13px}
+ .packing-order-top{flex-direction:column;gap:8px}
+ .packing-units{grid-template-columns:1fr}
+ .packing-order-foot{align-items:stretch;flex-direction:column}
+ .packing-order-actions{display:grid;grid-template-columns:1fr}
+ .packing-order-actions .btn{width:100%}
+}
+
 </style>
 
 <link rel="manifest" href="/PrintTech-3D/manifest.webmanifest">
@@ -2002,6 +2059,7 @@ input::-webkit-strong-password-auto-fill-button {
         <button class="tab" data-tab="orders" onclick="switchTab('orders')">Pedidos</button>
         <button class="tab" data-tab="pickupScanner" onclick="switchTab('pickupScanner')">📷 Leitor QR</button>
         <button class="tab" data-tab="production" onclick="switchTab('production')">🏭 Produção</button>
+        <button class="tab" data-tab="packaging" onclick="switchTab('packaging')">📦 Embalagem</button>
         <button class="tab" data-tab="quotes" onclick="switchTab('quotes')">✉️ Orçamentos</button>
         <button class="tab" data-tab="products" onclick="switchTab('products')">Produtos</button>
         <button class="tab" data-tab="kits" onclick="switchTab('kits')">🎁 Fazer um kit</button>
@@ -2449,6 +2507,29 @@ input::-webkit-strong-password-auto-fill-button {
           <button type="button" class="btn btn-outline w-full hidden" id="admin-accounts-more" onclick="loadMoreAdminAccounts()" style="margin-top:14px">Carregar mais contas</button>
         </div>
       </section>
+
+      <section id="tab-packaging" class="hidden">
+        <div class="card packing-header">
+          <div class="packing-heading">
+            <div class="packing-heading-icon" aria-hidden="true">📦</div>
+            <div><h3>Central de Embalagem</h3><p>Confira cada unidade dos pedidos pagos que estão em produção e gere as etiquetas com QR Code.</p></div>
+          </div>
+          <button type="button" class="btn btn-outline" id="packing-refresh" data-packing-action="refresh">↻ Atualizar pedidos</button>
+        </div>
+        <div class="packing-stats">
+          <div class="packing-stat"><span>Pedidos aguardando</span><strong id="packing-stat-pending">0</strong></div>
+          <div class="packing-stat"><span>Unidades conferidas</span><strong id="packing-stat-units">0 / 0</strong></div>
+          <div class="packing-stat"><span>Embalagens concluídas</span><strong id="packing-stat-done">0</strong></div>
+        </div>
+        <div class="card" style="padding:15px">
+          <div class="packing-filterbar" aria-label="Filtro de embalagens">
+            <button type="button" class="packing-filter active" data-packing-tab="pending">Pendentes</button>
+            <button type="button" class="packing-filter" data-packing-tab="history">Histórico</button>
+          </div>
+          <div id="packing-orders-list" class="packing-orders"><div class="packing-empty"><strong>Carregando pedidos...</strong>Buscando pedidos pagos em produção.</div></div>
+        </div>
+        <p class="muted" style="font-size:11px;margin:10px 2px 0">A conferência fica registrada no pedido, mas não altera o pagamento, o status de produção, a entrega ou a retirada.</p>
+      </section>
     </div>
   </div>
 </main>
@@ -2643,7 +2724,7 @@ if (navigationEntry?.type === "reload") {
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
-  getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc,
+  getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, arrayUnion,
   query, orderBy, serverTimestamp, where, getDoc, getDocs, setDoc, limit, runTransaction
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
@@ -2707,6 +2788,10 @@ let cartStep = 1;
 let pendingImages = [];
 let draftKitItems = [];
 let unsubOrders = null;
+let packingOrdersUnsubscribe = null;
+let packingOrders = [];
+let packingActiveTab = "pending";
+let packingBusy = false;
 let unsubMyOrders = null;
 let unsubMyCustomRequests = null;
 let myCustomRequests = [];
@@ -5263,8 +5348,9 @@ window.logoutAdmin = async function () {
 };
 window.switchTab = function (name) {
   document.querySelectorAll(".tab[data-tab]").forEach(tab => tab.classList.toggle("active", tab.dataset.tab === name));
-  ["overview", "orders", "pickupScanner", "production", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
+  ["overview", "orders", "pickupScanner", "production", "packaging", "quotes", "products", "kits", "reports", "promotions", "printcalc", "pos", "accounts", "certificates"].forEach(tab => byId(`tab-${tab}`).classList.toggle("hidden", name !== tab));
   if (name === "production") renderProductionDashboard();
+  if (name === "packaging") startPackingOrders();
   if (name === "quotes") { renderQuoteProductOptions(); loadAdminQuotes(); }
   if (name === "accounts") loadAdminAccounts();
   if (name === "certificates") loadProductCertificates();
@@ -5294,11 +5380,215 @@ function subscribeAdminOrders() {
 }
 function unsubscribeAdminOrders() {
   if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+  unsubscribePackingOrders();
   orders = [];
   renderAdminOrders();
   renderStats();
   renderSalesReport();
 }
+
+// Central de Embalagem integrada: reutiliza a sessão autenticada do Painel Admin.
+function packingQty(item) {
+  const value = Number(item?.qty || item?.quantity || 1);
+  return Number.isFinite(value) ? Math.max(1, Math.min(100, Math.floor(value))) : 1;
+}
+function packingUnitKey(itemIndex, unitIndex) { return "i" + itemIndex + "_u" + unitIndex; }
+function packingIsComplete(order) { return order.packing?.completed === true; }
+function packingIsEligible(order) { return order.paymentStatus === "paid" && order.status === "producao"; }
+function packingCountUnits(order) {
+  let total = 0, done = 0;
+  (order.items || []).forEach((item, itemIndex) => {
+    for (let unitIndex = 0; unitIndex < packingQty(item); unitIndex++) {
+      total++;
+      if (order.packing?.units?.[packingUnitKey(itemIndex, unitIndex)] === true) done++;
+    }
+  });
+  return { total, done };
+}
+function packingUpdateStats() {
+  const eligible = packingOrders.filter(packingIsEligible);
+  const pending = eligible.filter(order => !packingIsComplete(order));
+  const history = packingOrders.filter(packingIsComplete);
+  let total = 0, done = 0;
+  eligible.forEach(order => { const count = packingCountUnits(order); total += count.total; done += count.done; });
+  if (byId("packing-stat-pending")) byId("packing-stat-pending").textContent = String(pending.length);
+  if (byId("packing-stat-units")) byId("packing-stat-units").textContent = done + " / " + total;
+  if (byId("packing-stat-done")) byId("packing-stat-done").textContent = String(history.length);
+}
+function packingRenderOrder(order) {
+  const count = packingCountUnits(order);
+  const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+  const orderNumber = String(order.orderId || order.id || "").trim();
+  const date = order.createdAt?.toDate ? order.createdAt.toDate().toLocaleString("pt-BR") : "";
+  const fulfillment = order.fulfillmentMethod === "pickup" ? "Retirada" : order.fulfillmentMethod === "local_delivery" ? "Entrega local" : "Não informado";
+  const items = (order.items || []).map((item, itemIndex) => {
+    const qty = packingQty(item);
+    const detailParts = [];
+    if (item.color) detailParts.push("Cor: " + esc(item.color));
+    if (item.customName) detailParts.push("Nome: " + esc(item.customName));
+    if (item.notes) detailParts.push("Obs.: " + esc(item.notes));
+    if (item.isKit && Array.isArray(item.kitItems)) detailParts.push("Kit: " + item.kitItems.map(part => esc(part.qty) + "× " + esc(part.name)).join(", "));
+    let units = "";
+    for (let unitIndex = 0; unitIndex < qty; unitIndex++) {
+      const unitKey = packingUnitKey(itemIndex, unitIndex);
+      const checked = order.packing?.units?.[unitKey] === true;
+      const qrId = "packing-qr-" + order.id + "-" + itemIndex + "-" + unitIndex;
+      const payload = location.origin + location.pathname + "?pedido=" + encodeURIComponent(order.id) + "&item=" + itemIndex + "&unidade=" + (unitIndex + 1);
+      units += `<div class="packing-unit"><input type="checkbox" data-packing-unit data-order-id="${esc(order.id)}" data-unit-key="${unitKey}" ${checked ? "checked" : ""} aria-label="Unidade ${unitIndex + 1} conferida"><div class="packing-unit-copy"><strong>Unidade ${unitIndex + 1} de ${qty}</strong><span>${checked ? "Conferida" : "A conferir"}</span></div><div class="packing-unit-actions"><div id="${esc(qrId)}" class="packing-qr-stash" data-packing-qr="${esc(payload)}"></div><button type="button" class="packing-mini-btn" data-packing-action="print-one" data-order-id="${esc(order.id)}" data-item-index="${itemIndex}" data-unit-index="${unitIndex}">Etiqueta QR</button></div></div>`;
+    }
+    return `<div class="packing-item"><div class="packing-item-title">${esc(item.name || "Produto")} <span>× ${qty}</span></div><div class="packing-item-sub">${detailParts.join(" · ") || "Sem observações adicionais"}</div><div class="packing-units">${units}</div></div>`;
+  }).join("");
+  const percent = count.total ? Math.round(count.done / count.total * 100) : 0;
+  const completeButton = count.total > 0 && count.done === count.total
+    ? `<button type="button" class="btn btn-primary" data-packing-action="complete" data-order-id="${esc(order.id)}">Concluir embalagem</button>`
+    : `<button type="button" class="btn btn-outline" disabled>Confira todas as unidades</button>`;
+  return `<article class="packing-order"><div class="packing-order-top"><div><h4>Pedido ${esc(orderNumber)}</h4><div class="packing-details"><span>${esc(customer.name || "Cliente")}</span><span>${esc(customer.phone || "Sem telefone")}</span><span>${fulfillment}</span><span>${esc(date)}</span></div></div><span class="packing-pill">${count.done}/${count.total} unidades</span></div><div class="packing-progress"><span style="width:${percent}%"></span></div><div class="packing-items">${items || `<div class="packing-empty">Este pedido não possui itens.</div>`}</div><div class="packing-order-foot"><span class="muted" style="font-size:11px">A embalagem é registrada separadamente do andamento do pedido.</span><div class="packing-order-actions"><button type="button" class="btn btn-outline" data-packing-action="print-all" data-order-id="${esc(order.id)}">Imprimir todas as etiquetas</button>${completeButton}</div></div></article>`;
+}
+function renderPackingOrders() {
+  packingUpdateStats();
+  const target = byId("packing-orders-list");
+  if (!target) return;
+  const sorted = packingOrders.slice().sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
+  const list = sorted.filter(order => packingActiveTab === "pending" ? packingIsEligible(order) && !packingIsComplete(order) : packingIsComplete(order));
+  if (!list.length) {
+    target.innerHTML = `<div class="packing-empty"><strong>${packingActiveTab === "pending" ? "Tudo em dia!" : "Histórico vazio"}</strong>${packingActiveTab === "pending" ? "Não há pedidos pagos aguardando embalagem neste momento." : "Os pedidos concluídos na Central de Embalagem aparecerão aqui."}</div>`;
+    return;
+  }
+  target.innerHTML = list.map(packingRenderOrder).join("");
+  if (window.QRCode) {
+    target.querySelectorAll("[data-packing-qr]").forEach(node => {
+      try { new QRCode(node, { text: node.dataset.packingQr, width: 72, height: 72, colorDark: "#123b2b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
+      catch (error) { node.textContent = "QR indisponível"; }
+    });
+  }
+}
+function packingSetTab(name) {
+  packingActiveTab = name === "history" ? "history" : "pending";
+  document.querySelectorAll("[data-packing-tab]").forEach(button => button.classList.toggle("active", button.dataset.packingTab === packingActiveTab));
+  renderPackingOrders();
+}
+function startPackingOrders() {
+  if (!currentUser || byId("admin-dashboard")?.classList.contains("hidden")) return;
+  if (packingOrdersUnsubscribe) { renderPackingOrders(); return; }
+  const target = byId("packing-orders-list");
+  if (target) target.innerHTML = `<div class="packing-empty"><strong>Carregando pedidos...</strong>Atualizando a fila de embalagem.</div>`;
+  packingOrdersUnsubscribe = onSnapshot(query(collection(db, "orders"), where("paymentStatus", "==", "paid")), snapshot => {
+    packingOrders = snapshot.docs.map(document => ({ id: document.id, ...document.data() }));
+    renderPackingOrders();
+  }, error => {
+    console.error("Erro ao carregar pedidos para embalagem:", error);
+    if (target) target.innerHTML = `<div class="packing-empty"><strong>Não foi possível carregar os pedidos.</strong>Verifique as regras de leitura da coleção orders no Firestore.</div>`;
+  });
+}
+function unsubscribePackingOrders() {
+  if (packingOrdersUnsubscribe) { packingOrdersUnsubscribe(); packingOrdersUnsubscribe = null; }
+  packingOrders = [];
+}
+async function packingToggleUnit(orderId, unitKey, checked) {
+  if (packingBusy || !currentUser) return;
+  const order = packingOrders.find(item => item.id === orderId);
+  if (!order) return;
+  packingBusy = true;
+  try {
+    const actor = currentUser.email || currentUser.uid;
+    const patch = {};
+    patch["packing.units." + unitKey] = checked;
+    patch["packing.updatedAt"] = serverTimestamp();
+    patch["packing.updatedBy"] = actor;
+    patch.packingHistory = arrayUnion({ type: checked ? "unit_checked" : "unit_unchecked", unit: unitKey, at: new Date().toISOString(), by: actor });
+    await updateDoc(doc(db, "orders", orderId), patch);
+  } catch (error) {
+    showToast("Não foi possível salvar a conferência. " + (error.message || ""));
+    renderPackingOrders();
+  } finally { packingBusy = false; }
+}
+async function packingCompleteOrder(orderId) {
+  if (packingBusy || !currentUser) return;
+  const order = packingOrders.find(item => item.id === orderId);
+  if (!order) return;
+  const count = packingCountUnits(order);
+  if (!count.total || count.done !== count.total) { showToast("Confira todas as unidades antes de concluir."); return; }
+  if (!confirm("Confirmar que o pedido " + (order.orderId || order.id) + " foi totalmente embalado?")) return;
+  packingBusy = true;
+  try {
+    const actor = currentUser.email || currentUser.uid;
+    await updateDoc(doc(db, "orders", orderId), {
+      "packing.completed": true,
+      "packing.completedAt": serverTimestamp(),
+      "packing.updatedAt": serverTimestamp(),
+      "packing.updatedBy": actor,
+      packingHistory: arrayUnion({ type: "packing_completed", at: new Date().toISOString(), by: actor })
+    });
+    packingSetTab("history");
+    showToast("Embalagem concluída e registrada no histórico.");
+  } catch (error) {
+    showToast("Não foi possível concluir a embalagem. " + (error.message || ""));
+  } finally { packingBusy = false; }
+}
+function packingLabelData(order, itemIndex, unitIndex) {
+  const item = order.items?.[itemIndex] || {};
+  const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+  const node = byId("packing-qr-" + order.id + "-" + itemIndex + "-" + unitIndex);
+  const canvas = node?.querySelector("canvas");
+  const image = canvas ? canvas.toDataURL("image/png") : node?.querySelector("img")?.src || "";
+  return { image, order: String(order.orderId || order.id), product: item.name || "Produto", customer: customer.name || "Cliente", unit: unitIndex + 1, qty: packingQty(item), color: item.color || "" };
+}
+function packingOpenPrint(title, labelsHtml) {
+  const popup = window.open("", "_blank", "width=720,height=820");
+  if (!popup) { showToast("Permita a abertura de pop-ups para imprimir as etiquetas."); return; }
+  popup.document.open();
+  popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font:13px Arial,sans-serif;margin:10mm;color:#111}.packing-print-label{width:76mm;min-height:42mm;display:flex;gap:8px;align-items:center;padding:5mm;border:1px dashed #aaa;margin:0 0 5mm;break-inside:avoid}.packing-print-label img{width:27mm;height:27mm;object-fit:contain}.packing-print-label h2{font-size:16px;margin:4px 0}.packing-print-label p{font-size:10px;margin:5px 0}.packing-print-label small{font-size:9px}.packing-print-brand{font-size:10px;font-weight:bold;letter-spacing:1px;color:#167344}@media print{body{margin:0}.packing-print-label{border:0}}</style></head><body>${labelsHtml}</body></html>`);
+  popup.document.close();
+  setTimeout(() => { popup.focus(); popup.print(); }, 450);
+}
+function packingPrintOne(orderId, itemIndex, unitIndex) {
+  const order = packingOrders.find(item => item.id === orderId);
+  if (!order) return;
+  const data = packingLabelData(order, itemIndex, unitIndex);
+  if (!data.image) { showToast("O QR Code ainda está sendo preparado. Tente novamente em instantes."); return; }
+  const html = `<div class="packing-print-label"><img src="${data.image}" alt="QR Code"><div><div class="packing-print-brand">PRINTTECH 3D</div><h2>PEDIDO ${esc(data.order)}</h2><strong>${esc(data.product)}</strong><p>Unidade ${data.unit} de ${data.qty}${data.color ? " · " + esc(data.color) : ""}</p><small>${esc(data.customer)}</small></div></div>`;
+  packingOpenPrint("Etiqueta " + data.order, html);
+}
+function packingPrintAll(orderId) {
+  const order = packingOrders.find(item => item.id === orderId);
+  if (!order) return;
+  let labels = "";
+  (order.items || []).forEach((item, itemIndex) => {
+    for (let unitIndex = 0; unitIndex < packingQty(item); unitIndex++) {
+      const data = packingLabelData(order, itemIndex, unitIndex);
+      if (!data.image) continue;
+      labels += `<div class="packing-print-label"><img src="${data.image}" alt="QR Code"><div><div class="packing-print-brand">PRINTTECH 3D</div><h2>PEDIDO ${esc(data.order)}</h2><strong>${esc(data.product)}</strong><p>Unidade ${data.unit} de ${data.qty}${data.color ? " · " + esc(data.color) : ""}</p><small>${esc(data.customer)}</small></div></div>`;
+    }
+  });
+  if (!labels) { showToast("Os QR Codes ainda estão sendo preparados. Tente novamente em instantes."); return; }
+  packingOpenPrint("Etiquetas " + (order.orderId || order.id), labels);
+}
+function bindPackingEvents() {
+  const panel = byId("tab-packaging");
+  if (!panel || panel.dataset.eventsBound === "true") return;
+  panel.dataset.eventsBound = "true";
+  panel.addEventListener("click", event => {
+    const refreshButton = event.target.closest("#packing-refresh");
+    if (refreshButton) {
+      if (packingOrdersUnsubscribe) { packingOrdersUnsubscribe(); packingOrdersUnsubscribe = null; }
+      startPackingOrders();
+      return;
+    }
+    const tabButton = event.target.closest("[data-packing-tab]");
+    if (tabButton) { packingSetTab(tabButton.dataset.packingTab); return; }
+    const action = event.target.closest("[data-packing-action]");
+    if (!action) return;
+    if (action.dataset.packingAction === "print-one") packingPrintOne(action.dataset.orderId, Number(action.dataset.itemIndex), Number(action.dataset.unitIndex));
+    if (action.dataset.packingAction === "print-all") packingPrintAll(action.dataset.orderId);
+    if (action.dataset.packingAction === "complete") packingCompleteOrder(action.dataset.orderId);
+  });
+  panel.addEventListener("change", event => {
+    const input = event.target.closest("[data-packing-unit]");
+    if (input) packingToggleUnit(input.dataset.orderId, input.dataset.unitKey, input.checked);
+  });
+}
+bindPackingEvents();
+
 function renderAdminOverview(){
   const target=byId('admin-overview-content');if(!target)return;
   const paid=orders.filter(o=>o.paymentStatus==='paid');const revenue=paid.reduce((sum,o)=>sum+(Number(o.total)||0),0);const average=paid.length?revenue/paid.length:0;

@@ -53,6 +53,8 @@ function handlePickupRequest_(body) {
     else if(action==="cancel")result=cancelPickup_(body,user);
     else if(action==="availability")result=getAvailability_(body,user);
     else if(action==="adminConfirm")result=adminConfirmPickup_(body,user);
+    else if(action==="adminLookupQr")result=adminLookupPickupQr_(body,user);
+    else if(action==="adminLookupCode")result=adminLookupPickupCode_(body,user);
     else if(action==="adminCancel")result=adminCancelPickup_(body,user);
     else if(action==="adminComplete")result=adminCompletePickup_(body,user);
     else throw new Error("Operação de agendamento desconhecida.");
@@ -227,7 +229,7 @@ function sendPickupEmail_(order, user, appointment, mode) {
   let subject, body;
   if (mode === "confirmed") {
     subject = "Retirada confirmada — " + orderNumber;
-    body = "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi confirmada.\nPedido: "+orderNumber+"\nData: "+appointment.date.split("-").reverse().join("/")+"\nHorário: "+appointment.time+"\n\nAguardamos você!\nPrintTech 3D";
+    body = "Olá, "+name+"!\n\nSua retirada na PrintTech 3D foi confirmada. 🎉\nPedido: "+orderNumber+"\nData: "+appointment.date.split("-").reverse().join("/")+"\nHorário: "+appointment.time+"\nCódigo de retirada: "+(appointment.pickupCode || "Consulte sua Área do Cliente")+"\n\nNa hora de retirar, mostre o QR Code da Área do Cliente ou informe o código acima.\n\nAté lá! 💚";
   } else if (mode === "cancelled") {
     subject = "Agendamento cancelado — " + orderNumber;
     body = "Olá, "+name+"!\n\nO agendamento de retirada do pedido "+orderNumber+" foi cancelado.\n\nEntre na Área do Cliente para escolher outro horário.\nPrintTech 3D";
@@ -256,14 +258,126 @@ function adminConfirmPickup_(body, user) {
     if (!order || order.status !== "pronto_retirada") throw new Error("Pedido não está pronto para retirada.");
     const current = order.pickupAppointment;
     if (!isActiveAppointment_(current)) throw new Error("Não existe um horário ativo para confirmar.");
-    if (current.status === "confirmada") return {appointment:current,alreadyConfirmed:true,emailSent:false};
-    const confirmed = Object.assign({}, current, {status:"confirmada",confirmedAt:new Date().toISOString()});
-    patchFirestoreDocument_("orders", orderId, {pickupAppointment:confirmed,updatedAt:new Date().toISOString()}, ["pickupAppointment","updatedAt"]);
+
+    if (current.status === "confirmada" && current.qrToken && current.pickupCode) {
+      return {appointment:current,alreadyConfirmed:true,emailSent:false};
+    }
+
+    const confirmed = Object.assign({}, current, {
+      status:"confirmada",
+      confirmedAt:current.confirmedAt || new Date().toISOString(),
+      qrToken:generatePickupQrToken_(),
+      pickupCode:generatePickupCode_()
+    });
+    patchFirestoreDocument_("orders", orderId, {
+      pickupAppointment:confirmed,
+      updatedAt:new Date().toISOString()
+    }, ["pickupAppointment","updatedAt"]);
+
     const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, confirmed, "confirmed");
     return {appointment:confirmed,emailSent:emailSent};
   } finally {
     lock.releaseLock();
   }
+}
+
+function generatePickupQrToken_() {
+  return Utilities.getUuid().replace(/-/g,"") + Utilities.getUuid().replace(/-/g,"");
+}
+
+function generatePickupCode_() {
+  return Utilities.getUuid().replace(/-/g,"").slice(0,8).toUpperCase();
+}
+
+function adminLookupPickupQr_(body, user) {
+  assertAdmin_(user);
+  const raw = String(body.qrData || "").trim();
+  const match = raw.match(/^PRINTTECH3D\|PICKUP\|([^|]+)\|([a-f0-9]{64})$/i);
+  if (!match) throw new Error("Este QR Code não é um código de retirada válido da PrintTech 3D.");
+  const orderId = validDocumentId_(match[1]);
+  const token = match[2].toLowerCase();
+  const order = getFirestoreDocument_("orders", orderId);
+  const appointment = order && order.pickupAppointment;
+  if (!order || !appointment) throw new Error("Não encontramos o pedido deste QR Code.");
+  if (appointment.status === "retirada" || order.status === "concluido") {
+    throw new Error("Esta retirada já foi registrada. O QR Code não pode ser usado novamente.");
+  }
+  if (appointment.status !== "confirmada" || !appointment.qrToken || String(appointment.qrToken).toLowerCase() !== token) {
+    throw new Error("QR Code inválido, cancelado ou ainda não confirmado.");
+  }
+  return buildPickupLookupResult_(order, orderId, true);
+}
+
+function adminLookupPickupCode_(body, user) {
+  assertAdmin_(user);
+  const code = String(body.pickupCode || "").trim().toUpperCase();
+  if (!/^[A-F0-9]{8}$/.test(code)) throw new Error("Digite o código de 8 caracteres impresso na etiqueta.");
+  const order = findOrderByPickupCode_(code);
+  if (!order) throw new Error("Não encontramos uma encomenda com esse código.");
+  const appointment = order.pickupAppointment || {};
+  if (appointment.status === "retirada" || order.status === "concluido") {
+    throw new Error("Esta retirada já foi registrada. O código não pode ser usado novamente.");
+  }
+  if (appointment.status !== "confirmada" || !appointment.qrToken) {
+    throw new Error("Este agendamento ainda não foi confirmado ou não possui um código ativo.");
+  }
+  return buildPickupLookupResult_(order, order.id, false);
+}
+
+function findOrderByPickupCode_(code) {
+  const payload = {
+    structuredQuery:{
+      from:[{collectionId:"orders"}],
+      where:{
+        fieldFilter:{
+          field:{fieldPath:"pickupAppointment.pickupCode"},
+          op:"EQUAL",
+          value:{stringValue:code}
+        }
+      },
+      limit:2
+    }
+  };
+  const response = UrlFetchApp.fetch(PICKUP.FIRESTORE_BASE + ":runQuery", {
+    method:"post",
+    contentType:"application/json",
+    headers:{Authorization:"Bearer " + ScriptApp.getOAuthToken()},
+    payload:JSON.stringify(payload),
+    muteHttpExceptions:true
+  });
+  if (response.getResponseCode() < 200 || response.getResponseCode() >= 300) {
+    console.error("Firestore runQuery falhou: " + response.getResponseCode() + " " + response.getContentText().slice(0,500));
+    throw new Error("Não foi possível consultar o código da etiqueta no Firestore.");
+  }
+  const rows = JSON.parse(response.getContentText() || "[]");
+  const docs = rows.filter(function(row){return row && row.document;});
+  if (docs.length > 1) throw new Error("Código duplicado na base. Entre em contato com o suporte técnico.");
+  if (!docs.length) return null;
+  const doc = docs[0].document;
+  const id = String(doc.name || "").split("/").pop();
+  return Object.assign({id:id}, decodeFields_(doc.fields || {}));
+}
+
+function buildPickupLookupResult_(order, orderId, customerQrVerified) {
+  const appointment = order.pickupAppointment || {};
+  return {
+    orderDocId:orderId,
+    orderNumber:String(order.orderId || orderId),
+    customerName:String((order.customer||{}).name || "Cliente"),
+    customerPhone:String((order.customer||{}).phone || ""),
+    customerEmail:String((order.customer||{}).email || ""),
+    date:String(appointment.date || ""),
+    time:String(appointment.time || ""),
+    pickupCode:String(appointment.pickupCode || ""),
+    items:Array.isArray(order.items) ? order.items.map(function(item){
+      return {
+        name:String(item.name || "Produto"),
+        quantity:Number(item.qty || item.quantity || 1),
+        color:String(item.color || "")
+      };
+    }) : [],
+    customerQrVerified:customerQrVerified === true
+  };
 }
 function adminCancelPickup_(body, user) {
   assertAdmin_(user);
@@ -291,27 +405,43 @@ function adminCancelPickup_(body, user) {
 function adminCompletePickup_(body, user) {
   assertAdmin_(user);
   const orderId = validDocumentId_(body.orderDocId);
+  const suppliedToken = String(body.qrToken || "").toLowerCase();
   const lock = LockService.getScriptLock();
   lock.waitLock(PICKUP.LOCK_WAIT_MS);
   try {
     const order = getFirestoreDocument_("orders", orderId);
     const current = order && order.pickupAppointment;
-    if (!order || !isActiveAppointment_(current)) throw new Error("Não existe uma retirada ativa para concluir.");
+    if (!order || !current) throw new Error("Não encontramos um agendamento para este pedido.");
+    if (current.status === "retirada" || order.status === "concluido") {
+      throw new Error("Esta retirada já foi registrada. Não é possível reutilizar o QR Code.");
+    }
+    if (current.status !== "confirmada" || !current.qrToken || !suppliedToken || String(current.qrToken).toLowerCase() !== suppliedToken) {
+      throw new Error("Leia o QR Code válido do cliente antes de confirmar a entrega.");
+    }
+
     releasePickupSlot_(current);
-    const completed = Object.assign({}, current, {status:"retirada",completedAt:new Date().toISOString()});
+    const completed = Object.assign({}, current, {
+      status:"retirada",
+      completedAt:new Date().toISOString(),
+      qrToken:null
+    });
     try {
-      patchFirestoreDocument_("orders", orderId, {pickupAppointment:completed,status:"concluido",updatedAt:new Date().toISOString()}, ["pickupAppointment","status","updatedAt"]);
+      patchFirestoreDocument_("orders", orderId, {
+        pickupAppointment:completed,
+        status:"concluido",
+        updatedAt:new Date().toISOString()
+      }, ["pickupAppointment","status","updatedAt"]);
     } catch (error) {
       restorePickupSlot_(current);
       throw error;
     }
+
     const emailSent = sendPickupEmail_(order, {email:(order.customer||{}).email || ""}, completed, "completed");
     return {appointment:completed,emailSent:emailSent};
   } finally {
     lock.releaseLock();
   }
 }
-
 function verifyFirebaseUser_(idToken) {
   if (!idToken || idToken.length < 100 || idToken.length > 5000) {
     throw new Error("Sua sessão não foi identificada. Atualize a página e entre novamente.");

@@ -2920,6 +2920,9 @@ let selectedPosAccount = null;
 let crmPosLines = [];
 let crmRequestFiles = [];
 let myOrders = [];
+let myOrderIssues = [];
+let adminOrderIssues = [];
+let unsubAdminOrderIssues = null;
 let reviews = [];
 let productReviews = [];
 let unsubProductReviews = null;
@@ -2939,6 +2942,7 @@ let packingOrders = [];
 let packingActiveTab = "pending";
 let packingBusy = false;
 let unsubMyOrders = null;
+let unsubMyOrderIssues = null;
 let unsubMyCustomRequests = null;
 let myCustomRequests = [];
 let unsubMyLoyalty = null;
@@ -3836,7 +3840,9 @@ function checkClientAuthUI() {
     switchClientTab("orders");
   } else {
     if (unsubMyOrders) { unsubMyOrders(); unsubMyOrders = null; }
-  if (unsubMyCustomRequests) { unsubMyCustomRequests(); unsubMyCustomRequests = null; }
+    if (unsubMyOrderIssues) { unsubMyOrderIssues(); unsubMyOrderIssues = null; }
+    myOrderIssues = [];
+    if (unsubMyCustomRequests) { unsubMyCustomRequests(); unsubMyCustomRequests = null; }
     if (unsubMyLoyalty) { unsubMyLoyalty(); unsubMyLoyalty = null; }
     myOrders = [];
     myLoyalty = { points: 0 };
@@ -3938,6 +3944,8 @@ onAuthStateChanged(auth, async user => {
     userWrapper.classList.add("hidden");
     currentUserProfile = null;
     if (unsubMyOrders) { unsubMyOrders(); unsubMyOrders = null; }
+    if (unsubMyOrderIssues) { unsubMyOrderIssues(); unsubMyOrderIssues = null; }
+    myOrderIssues = [];
     if (unsubMyCustomRequests) { unsubMyCustomRequests(); unsubMyCustomRequests = null; }
     if (unsubMyLoyalty) { unsubMyLoyalty(); unsubMyLoyalty = null; }
     myOrders = [];
@@ -5365,6 +5373,12 @@ function subscribeMyOrders() {
       renderClientCustomRequests();
     },error=>console.error("Erro ao carregar encomendas personalizadas:",error));
   }
+  if(!unsubMyOrderIssues){
+    unsubMyOrderIssues=onSnapshot(query(collection(db,"orderIssues"),where("userId","==",currentUser.uid)),snapshot=>{
+      myOrderIssues=snapshot.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+      if(!byId("client-dashboard").classList.contains("hidden"))renderClientOrders();
+    },error=>console.error("Erro ao carregar relatos dos pedidos:",error));
+  }
 }
 function renderClientCustomRequests(){
   const box=byId("client-custom-requests");if(!box)return;
@@ -5701,8 +5715,16 @@ async function migrateLegacyPrivateCostData() {
   return privateCostMigrationPromise;
 }
 
+function subscribeAdminOrderIssues(){
+  if(unsubAdminOrderIssues)return;
+  unsubAdminOrderIssues=onSnapshot(query(collection(db,"orderIssues"),orderBy("createdAt","desc")),snapshot=>{
+    adminOrderIssues=snapshot.docs.map(item=>({id:item.id,...item.data()}));
+    renderAdminOrders();
+  },error=>console.error("Erro ao carregar relatos dos pedidos:",error));
+}
 function subscribeAdminOrders() {
-  if (unsubOrders) return;
+  if (unsubOrders) { subscribeAdminOrderIssues(); return; }
+  subscribeAdminOrderIssues();
   isFirstOrdersLoad = true;
   unsubOrders = onSnapshot(query(collection(db, "orders"), orderBy("createdAt", "desc")), snapshot => {
     const nextOrders = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
@@ -5721,6 +5743,8 @@ function subscribeAdminOrders() {
 }
 function unsubscribeAdminOrders() {
   if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+  if (unsubAdminOrderIssues) { unsubAdminOrderIssues(); unsubAdminOrderIssues = null; }
+  adminOrderIssues = [];
   if (unsubProductCosts) { unsubProductCosts(); unsubProductCosts = null; }
   if (unsubPrivateOrderCosts) { unsubPrivateOrderCosts(); unsubPrivateOrderCosts = null; }
   productCosts = {};

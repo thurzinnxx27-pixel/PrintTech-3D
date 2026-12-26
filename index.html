@@ -4727,12 +4727,12 @@ async function submitOrder() {
       name: byId("c-name").value.trim(),
       phone: normalizeBRPhone(byId("c-phone").value),
       cep: byId("c-cep").value.trim(),
-      state: byId("c-state").value.trim().toUpperCase(),
+      state: fulfillmentMethod === "local_delivery" ? "PR" : byId("c-state").value.trim().toUpperCase(),
       street: byId("c-street").value.trim(),
       number: byId("c-number").value.trim(),
       complement: byId("c-complement").value.trim(),
       neighborhood: byId("c-neighborhood").value.trim(),
-      city: byId("c-city").value.trim(),
+      city: fulfillmentMethod === "local_delivery" ? "Curitiba" : byId("c-city").value.trim(),
       notes: byId("c-notes").value.trim()
     };
     const subtotal = cartTotal();

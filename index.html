@@ -3926,6 +3926,7 @@ window.joinLoyaltyPromo = async function () {
   }
 };
 
+startGiftSettingsListener();
 onAuthStateChanged(auth, async user => {
   currentUser = user;
   if (user) {
@@ -4676,6 +4677,59 @@ window.toggleExpress = function (checkbox) {
   byId("express-row").style.display = isExpress ? "flex" : "none";
   renderCart();
 };
+function startGiftSettingsListener(){
+  if(unsubGiftSettings)return;
+  unsubGiftSettings=onSnapshot(doc(db,"settings","giftOptions"),snapshot=>{
+    const data=snapshot.exists()?snapshot.data():{enabled:true,price:0};
+    giftSettings={enabled:data.enabled!==false,price:Math.max(0,roundMoney(Number(data.price)||0))};
+    if(!giftSettings.enabled)giftWrapSelected=false;
+    updateGiftOptionUI();
+  },error=>{
+    console.error("Não foi possível carregar a configuração de presente:",error);
+    giftSettings={enabled:false,price:0};
+    giftWrapSelected=false;
+    updateGiftOptionUI();
+  });
+}
+function updateGiftOptionUI(){
+  const area=byId("gift-option-area");
+  if(area)area.classList.toggle("hidden",!giftSettings.enabled);
+  const fee=byId("gift-fee-label");
+  if(fee)fee.textContent=giftSettings.price>0?"Adicional: "+fmt(giftSettings.price):"Sem custo adicional";
+  const adminEnabled=byId("gift-admin-enabled");
+  const adminPrice=byId("gift-admin-price");
+  const status=byId("gift-admin-status");
+  if(adminEnabled)adminEnabled.checked=giftSettings.enabled;
+  if(adminPrice)adminPrice.value=Number(giftSettings.price||0).toFixed(2);
+  if(status)status.textContent=giftSettings.enabled?"Opção ativa no checkout · "+(giftSettings.price>0?fmt(giftSettings.price):"gratuita"):"Opção desativada no checkout.";
+  const checkbox=byId("gift-checkbox");
+  if(checkbox)checkbox.checked=giftWrapSelected&&giftSettings.enabled;
+  const messageWrap=byId("gift-message-wrap");
+  if(messageWrap)messageWrap.classList.toggle("hidden",!giftWrapSelected||!giftSettings.enabled);
+  renderCart();
+}
+window.toggleGiftPackaging=function(checked){
+  giftWrapSelected=Boolean(checked)&&giftSettings.enabled;
+  const messageWrap=byId("gift-message-wrap");
+  if(messageWrap)messageWrap.classList.toggle("hidden",!giftWrapSelected);
+  renderCart();
+};
+window.saveGiftSettings=async function(){
+  if(!(await userIsAdmin()))return;
+  const enabled=byId("gift-admin-enabled").checked;
+  const price=Number(byId("gift-admin-price").value);
+  const status=byId("gift-admin-status");
+  if(!Number.isFinite(price)||price<0||price>500){if(status)status.textContent="Informe um valor entre R$ 0,00 e R$ 500,00.";return;}
+  const button=document.querySelector('#tab-packaging button[onclick="saveGiftSettings()"]');
+  if(button){button.disabled=true;button.textContent="Salvando...";}
+  try{
+    await setDoc(doc(db,"settings","giftOptions"),{enabled:enabled,price:roundMoney(price),updatedAt:serverTimestamp(),updatedBy:currentUser.uid},{merge:true});
+    if(status)status.textContent="Configuração salva. A opção já foi atualizada no checkout.";
+    showToast("Opção de presente atualizada.");
+  }catch(error){if(status)status.textContent=firebaseMessage(error);}
+  finally{if(button){button.disabled=false;button.textContent="Salvar opção";}}
+};
+
 function renderCart() {
   byId("cart-count").textContent = cart.reduce((sum, item) => sum + Number(item.qty || 0), 0);
   const quantityDiscount = cartQuantityDiscountTotal();
@@ -4683,7 +4737,11 @@ function renderCart() {
   const discount = roundMoney(subtotal * appliedDiscount);
   byId("quantity-discount-val").textContent = `- ${fmt(quantityDiscount)}`;
   byId("quantity-discount-row").style.display = quantityDiscount > 0 ? "flex" : "none";
-  const totalBeforeShipping = roundMoney(subtotal - discount + (isExpress ? CONFIG.expressFee : 0));
+  const giftFee = giftWrapSelected && giftSettings.enabled ? roundMoney(giftSettings.price) : 0;
+  const totalBeforeShipping = roundMoney(subtotal - discount + (isExpress ? CONFIG.expressFee : 0) + giftFee);
+  const giftRow = byId("gift-summary-row");
+  if (giftRow) giftRow.style.display = giftFee > 0 ? "flex" : "none";
+  if (byId("gift-summary-value")) byId("gift-summary-value").textContent = "+ " + fmt(giftFee);
   const bar = byId("free-shipping-fill");
   const message = byId("free-shipping-text");
   if (bar) bar.style.width = "0%";
@@ -4762,6 +4820,7 @@ window.onPrimaryClick = function () {
     if (storePaused) { alert("A loja está temporariamente em pausa."); return; }
     if (!currentUser) { alert("Entre na sua conta para continuar."); closeCart(); showView("account"); return; }
     setCartStep(2);
+    updateGiftOptionUI();
     if (currentUserProfile) {
       byId("c-name").value = currentUserProfile.name || currentUser.displayName || "";
       byId("c-phone").value = currentUserProfile.phone || "";
@@ -4841,7 +4900,9 @@ async function submitOrder() {
     };
     const subtotal = cartTotal();
     const discountAmount = roundMoney(subtotal * appliedDiscount);
-    const amountBeforeShipping = roundMoney(subtotal - discountAmount + (isExpress ? CONFIG.expressFee : 0));
+    const giftFee = giftWrapSelected && giftSettings.enabled ? roundMoney(giftSettings.price) : 0;
+    const giftMessage = giftWrapSelected ? String(byId("gift-message")?.value || "").trim().slice(0, 300) : "";
+    const amountBeforeShipping = roundMoney(subtotal - discountAmount + (isExpress ? CONFIG.expressFee : 0) + giftFee);
     const orderId = `PL-${Date.now().toString().slice(-8)}`;
     const orderItems = cart.map(item => {
       const product = products.find(entry => entry.id === item.id);
@@ -4875,6 +4936,9 @@ async function submitOrder() {
       couponCode: appliedCouponCode || null,
       expressFee: isExpress ? CONFIG.expressFee : 0,
       isExpress,
+      giftPackaging: giftWrapSelected,
+      giftMessage,
+      giftFee,
       amountBeforeShipping,
       shippingFee: fulfillmentMethod === "pickup" ? 0 : null,
       total: fulfillmentMethod === "pickup" ? amountBeforeShipping : null,
@@ -4895,6 +4959,10 @@ async function submitOrder() {
     isExpress = false;
     byId("express-checkbox").checked = false;
     byId("express-row").style.display = "none";
+    giftWrapSelected = false;
+    if (byId("gift-checkbox")) byId("gift-checkbox").checked = false;
+    if (byId("gift-message")) byId("gift-message").value = "";
+    updateGiftOptionUI();
     byId("coupon-input").value = "";
     byId("coupon-area").style.display = "block";
     byId("coupon-message").textContent = "";
@@ -4924,11 +4992,12 @@ function renderReceipt(order, customer) {
   const deliveryText = Number.isFinite(Number(order.shippingDeliveryTimeDays)) ? `<div style="display:flex;justify-content:space-between;margin-top:6px"><span class="muted">Prazo estimado</span><strong>${Number(order.shippingDeliveryTimeDays)} dia(s) útil(eis)</strong></div>` : "";
   const message = `Olá! Enviei o pedido *${order.orderId}* na PrintTech 3D. Aguardo o orçamento do frete.`;
   const whatsapp = waLink(CONFIG.whatsappAdmin, message);
+  const giftReceipt = order.giftPackaging ? '<div style="margin-top:10px;padding:10px;border:1px solid var(--green);border-radius:10px"><strong>🎁 Embalagem para presente</strong><div class="muted" style="font-size:12px">' + (order.giftFee > 0 ? fmt(order.giftFee) : "Sem custo adicional") + '</div>' + (order.giftMessage ? '<p style="font-size:12px;margin-top:6px">Mensagem: ' + esc(order.giftMessage) + '</p>' : "") + '</div>' : "";
   const receiptItems = (order.items || []).map(item => {
     const kitColors = Array.isArray(item.kitColorDetails) && item.kitColorDetails.length ? item.kitColorDetails.map(entry => `${esc(entry.productName || "Item do kit")}: ${esc(entry.color)}`).join(" · ") : item.kitColors && typeof item.kitColors === "object" ? Object.entries(item.kitColors).map(([productId,color]) => `${esc(products.find(p=>p.id===productId)?.name || "Item do kit")}: ${esc(color)}`).join(" · ") : "";
     return `<div style="padding:8px 0;border-bottom:1px solid var(--border);font-size:12px"><strong>${Number(item.qty)||1}× ${esc(item.name)}</strong>${kitColors ? `<small style="display:block;color:var(--muted)">${kitColors}</small>` : item.color ? `<small style="display:block;color:var(--muted)">Cor: ${esc(item.color)}</small>` : ""}</div>`;
   }).join("");
-  byId("cart-step-3").innerHTML = `<div class="order-success-screen" style="text-align:center;padding:24px 0"><div class="order-success-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"></path></svg></div><h3 style="font-size:21px;margin-bottom:8px">Pedido recebido com sucesso!</h3><p class="muted" style="font-size:14px;margin-bottom:5px">Obrigado, ${esc((customer.name || "Cliente").split(" ")[0])}.</p><div style="font-size:12px;color:var(--muted);margin-bottom:18px">Número do pedido</div><div style="display:inline-flex;padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--bg-soft);font-weight:800;letter-spacing:.04em;margin-bottom:18px">${esc(order.orderId)}</div><div style="background:var(--bg-soft);border-radius:12px;padding:14px;text-align:left;font-size:14px"><strong style="display:block;margin-bottom:4px">Resumo do pedido</strong>${receiptItems}<div style="display:flex;justify-content:space-between;margin-top:10px"><span class="muted">Produtos, desconto e produção</span><strong>${fmt(order.amountBeforeShipping)}</strong></div><div style="display:flex;justify-content:space-between;margin-top:8px"><span class="muted">Frete</span><strong>${shippingPending ? "A confirmar" : order.shippingFee === 0 ? "Grátis" : fmt(order.shippingFee)}</strong></div>${selectedServiceText}${deliveryText}${!shippingPending ? `<div style="display:flex;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid var(--border);font-weight:800"><span>Total</span><span>${fmt(total)}</span></div>` : ""}</div><div class="order-next-steps"><div class="order-next-step"><span class="step-icon">📨</span><span><strong>1. Pedido recebido</strong><br><span class="muted">Seu pedido já chegou para a PrintTech 3D.</span></span></div><div class="order-next-step"><span class="step-icon">🚚</span><span><strong>2. Frete a combinar</strong><br><span class="muted">Vamos calcular o frete e informar o valor pelo WhatsApp.</span></span></div><div class="order-next-step"><span class="step-icon">💚</span><span><strong>3. Pagamento e produção</strong><br><span class="muted">Depois da confirmação do Pix, seu pedido segue para produção.</span></span></div></div>${paymentBlock}${whatsapp ? `<a href="${whatsapp}" target="_blank" rel="noopener noreferrer" class="btn btn-primary w-full" style="margin-top:16px;background:#25D366">Falar pelo WhatsApp</a>` : ""}<button type="button" class="btn btn-ghost w-full" style="margin-top:8px" onclick="closeCart();setCartStep(1)">Continuar comprando</button></div>`;
+  byId("cart-step-3").innerHTML = `<div class="order-success-screen" style="text-align:center;padding:24px 0"><div class="order-success-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 4.5 4.5L19 7"></path></svg></div><h3 style="font-size:21px;margin-bottom:8px">Pedido recebido com sucesso!</h3><p class="muted" style="font-size:14px;margin-bottom:5px">Obrigado, ${esc((customer.name || "Cliente").split(" ")[0])}.</p><div style="font-size:12px;color:var(--muted);margin-bottom:18px">Número do pedido</div><div style="display:inline-flex;padding:9px 16px;border:1px solid var(--border);border-radius:999px;background:var(--bg-soft);font-weight:800;letter-spacing:.04em;margin-bottom:18px">${esc(order.orderId)}</div><div style="background:var(--bg-soft);border-radius:12px;padding:14px;text-align:left;font-size:14px"><strong style="display:block;margin-bottom:4px">Resumo do pedido</strong>${receiptItems}${giftReceipt}<div style="display:flex;justify-content:space-between;margin-top:10px"><span class="muted">Produtos, descontos e adicionais</span><strong>${fmt(order.amountBeforeShipping)}</strong></div><div style="display:flex;justify-content:space-between;margin-top:8px"><span class="muted">Frete</span><strong>${shippingPending ? "A confirmar" : order.shippingFee === 0 ? "Grátis" : fmt(order.shippingFee)}</strong></div>${selectedServiceText}${deliveryText}${!shippingPending ? `<div style="display:flex;justify-content:space-between;padding-top:10px;margin-top:8px;border-top:1px solid var(--border);font-weight:800"><span>Total</span><span>${fmt(total)}</span></div>` : ""}</div><div class="order-next-steps"><div class="order-next-step"><span class="step-icon">📨</span><span><strong>1. Pedido recebido</strong><br><span class="muted">Seu pedido já chegou para a PrintTech 3D.</span></span></div><div class="order-next-step"><span class="step-icon">🚚</span><span><strong>2. Frete a combinar</strong><br><span class="muted">Vamos calcular o frete e informar o valor pelo WhatsApp.</span></span></div><div class="order-next-step"><span class="step-icon">💚</span><span><strong>3. Pagamento e produção</strong><br><span class="muted">Depois da confirmação do Pix, seu pedido segue para produção.</span></span></div></div>${paymentBlock}${whatsapp ? `<a href="${whatsapp}" target="_blank" rel="noopener noreferrer" class="btn btn-primary w-full" style="margin-top:16px;background:#25D366">Falar pelo WhatsApp</a>` : ""}<button type="button" class="btn btn-ghost w-full" style="margin-top:8px" onclick="closeCart();setCartStep(1)">Continuar comprando</button></div>`;
   if (!shippingPending) {
     byId("copy-pix-key").addEventListener("click", () => copyText(CONFIG.pixKey, "Chave Pix copiada."));
     byId("copy-pix-total").addEventListener("click", () => copyText(Number(total).toFixed(2), "Valor copiado."));
@@ -5848,10 +5917,11 @@ function packingRenderOrder(order) {
     return `<div class="packing-item"><div class="packing-item-title">${esc(item.name || "Produto")} <span>× ${qty}</span></div><div class="packing-item-sub">${detailParts.join(" · ") || "Sem observações adicionais"}</div><div class="packing-units">${units}</div></div>`;
   }).join("");
   const percent = count.total ? Math.round(count.done / count.total * 100) : 0;
+  const giftDetails = order.giftPackaging ? '<div class="packing-item" style="border:1px solid var(--green);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--green-soft)"><div class="packing-item-title">🎁 Embalagem para presente</div><div class="packing-item-sub">' + (order.giftMessage ? "Mensagem: " + esc(order.giftMessage) : "Sem mensagem personalizada.") + '</div></div>' : "";
   const completeButton = count.total > 0 && count.done === count.total
     ? `<button type="button" class="btn btn-primary" data-packing-action="complete" data-order-id="${esc(order.id)}">Concluir embalagem</button>`
     : `<button type="button" class="btn btn-outline" disabled>Confira todas as unidades</button>`;
-  return `<article class="packing-order"><div class="packing-order-top"><div><h4>Pedido ${esc(orderNumber)}</h4><div class="packing-details"><span>${esc(customer.name || "Cliente")}</span><span>${esc(customer.phone || "Sem telefone")}</span><span>${fulfillment}</span><span>${esc(date)}</span></div></div><span class="packing-pill">${count.done}/${count.total} unidades</span></div><div class="packing-progress"><span style="width:${percent}%"></span></div><div class="packing-items">${items || `<div class="packing-empty">Este pedido não possui itens.</div>`}</div><div class="packing-order-foot"><span class="muted" style="font-size:11px">A embalagem é registrada separadamente do andamento do pedido.</span><div class="packing-order-actions"><button type="button" class="btn btn-outline" data-packing-action="print-all" data-order-id="${esc(order.id)}">Imprimir todas as etiquetas</button>${completeButton}</div></div></article>`;
+  return `<article class="packing-order"><div class="packing-order-top"><div><h4>Pedido ${esc(orderNumber)}</h4><div class="packing-details"><span>${esc(customer.name || "Cliente")}</span><span>${esc(customer.phone || "Sem telefone")}</span><span>${fulfillment}</span><span>${esc(date)}</span></div></div><span class="packing-pill">${count.done}/${count.total} unidades</span></div><div class="packing-progress"><span style="width:${percent}%"></span></div>${giftDetails}<div class="packing-items">${items || `<div class="packing-empty">Este pedido não possui itens.</div>`}</div><div class="packing-order-foot"><span class="muted" style="font-size:11px">A embalagem é registrada separadamente do andamento do pedido.</span><div class="packing-order-actions"><button type="button" class="btn btn-outline" data-packing-action="print-all" data-order-id="${esc(order.id)}">Imprimir todas as etiquetas</button>${completeButton}</div></div></article>`;
 }
 function packingRenderWaitingOrder(order) {
   const customer = order.customer && typeof order.customer === "object" ? order.customer : {};

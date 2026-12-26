@@ -547,7 +547,7 @@ function renderWallet(){
 function renderNotifications(){
  const items=[];
  orders.forEach(o=>{const title=({novo:"Pedido recebido",producao:"Sua encomenda está em produção",pronto_retirada:"Sua encomenda está pronta para retirada",enviado:"Sua encomenda foi enviada",concluido:"Sua encomenda foi entregue"})[o.status]||"Atualização do pedido";items.push({title,detail:"Pedido "+(o.orderId||o.id),date:o.updatedAt||o.createdAt});const a=o.pickupAppointment;if(a&&a.status){const pickupTitle=({pendente_confirmacao:"Solicitação de retirada recebida",confirmada:"Horário de retirada confirmado",agendada:"Retirada agendada",cancelada:"Agendamento cancelado",retirada:"Retirada concluída"})[a.status];if(pickupTitle)items.push({title:pickupTitle,detail:"Pedido "+(o.orderId||o.id)+" · "+String(a.date||"").split("-").reverse().join("/")+(a.time?" às "+a.time:""),date:a.completedAt||a.cancelledAt||a.confirmedAt||a.scheduledAt||o.updatedAt})}});
- requests.forEach(r=>{const title=({recebida:"Encomenda personalizada recebida",analise:"Sua encomenda está em análise",orcamento:"Seu orçamento foi enviado",aprovada:"Orçamento aprovado",recusada:"Encomenda cancelada",concluida:"Encomenda concluída"})[r.status]||"Atualização da encomenda";items.push({title,detail:r.description||"Encomenda personalizada",date:r.updatedAt||r.createdAt})});
+ requests.forEach(r=>{const title=({recebida:"Encomenda personalizada recebida",analise:"Sua encomenda está em análise",orcamento:"Seu orçamento foi enviado",previsualizacao_enviada:"Prévia pronta para sua aprovação",previsualizacao_aprovada:"Prévia aprovada",alteracao_solicitada:"Aguardando ajustes da prévia",aprovada:"Orçamento aprovado",recusada:"Encomenda cancelada",concluida:"Encomenda concluída"})[r.status]||"Atualização da encomenda";items.push({title,detail:r.description||"Encomenda personalizada",date:r.updatedAt||r.createdAt})});
  items.sort((a,b)=>(b.date?.toMillis?.()||0)-(a.date?.toMillis?.()||0));
  $("notificationsList").innerHTML=items.length?items.map(x=>'<div class="notification-row"><div><strong>'+esc(x.title)+'</strong><small>'+esc(x.detail)+' · '+dateOf(x.date)+'</small></div><span class="tag green">Atualização</span></div>').join(""):'<div class="empty">Você ainda não tem notificações.</div>';
 }
@@ -567,9 +567,30 @@ function updateAvatar(){const url=$("profilePhoto").value.trim();$("avatarPrevie
 
 function renderRequests(){
  if(!requests.length){$("requestsList").innerHTML='<div class="empty">Você ainda não tem encomendas personalizadas registradas.</div>';return}
- const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada · pedido criado",recusada:"Cancelada",concluida:"Concluída"};
- $("requestsList").innerHTML=[...requests].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).map(r=>'<article class="request"><div class="order-head"><h3>Encomenda personalizada</h3><span class="tag '+(r.status==="aprovada"||r.status==="concluida"?"green":"")+'">'+esc(labels[r.status]||"Recebida")+'</span></div><p>'+esc(r.description||"Sem descrição")+'</p><p>'+Math.max(1,Number(r.quantity)||1)+' unidade(s)'+(r.color?" · Cor: "+esc(r.color):"")+(r.measures?" · Medidas: "+esc(r.measures):"")+'</p>'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong>'+money(r.quotedPrice)+'</strong>':'<span class="muted">Orçamento em análise</span>')+(r.convertedOrderId?'<p>Pedido gerado: <strong>'+esc(r.convertedOrderId)+'</strong> — acompanhe na aba Meus pedidos.</p>':"")+'<div class="request-images">'+(r.images||[]).filter(u=>/^https:\/\//i.test(u)).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Imagem de referência"></a>').join("")+'</div></article>').join("");
+ const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",previsualizacao_enviada:"Prévia aguardando sua aprovação",previsualizacao_aprovada:"Prévia aprovada",alteracao_solicitada:"Aguardando ajustes",aprovada:"Aprovada · pedido criado",recusada:"Cancelada",concluida:"Concluída"};
+ $("requestsList").innerHTML=[...requests].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).map(r=>{
+  const preview=/^https:\/\/res\.cloudinary\.com\//i.test(r.previewImageUrl||"")?'<div style="margin-top:12px"><strong>Prévia do produto</strong><a href="'+esc(r.previewImageUrl)+'" target="_blank" rel="noopener"><img src="'+esc(r.previewImageUrl)+'" alt="Prévia do produto personalizado" style="display:block;width:100%;max-width:340px;max-height:260px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin-top:8px"></a></div>':"";
+  const actions=r.status==="previsualizacao_enviada"?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="btn primary" type="button" onclick="decideClientPreview(\''+esc(r.id)+'\',\'approved\')">✓ Aprovar prévia</button><button class="btn outline" type="button" onclick="decideClientPreview(\''+esc(r.id)+'\',\'changes\')">Pedir alterações</button></div>':"";
+  const msg=r.status==="alteracao_solicitada"&&r.customerPreviewMessage?'<p class="muted">Sua solicitação: '+esc(r.customerPreviewMessage)+'</p>':"";
+  const refImages='<div class="request-images">'+(r.images||[]).filter(u=>/^https:\/\//i.test(u)).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Imagem de referência"></a>').join("")+'</div>';
+  return '<article class="request"><div class="order-head"><h3>Encomenda personalizada</h3><span class="tag '+(r.status==="aprovada"||r.status==="concluida"||r.status==="previsualizacao_aprovada"?"green":"")+'">'+esc(labels[r.status]||"Recebida")+'</span></div><p>'+esc(r.description||"Sem descrição")+'</p><p>'+Math.max(1,Number(r.quantity)||1)+' unidade(s)'+(r.color?" · Cor: "+esc(r.color):"")+(r.measures?" · Medidas: "+esc(r.measures):"")+'</p>'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong>'+money(r.quotedPrice)+'</strong>':'<span class="muted">Orçamento em análise</span>')+preview+actions+msg+(r.convertedOrderId?'<p>Pedido gerado: <strong>'+esc(r.convertedOrderId)+'</strong> — acompanhe na aba Meus pedidos.</p>':"")+refImages+'</article>';
+ }).join("");
 }
+window.decideClientPreview=async function(id,decision){
+ if(!currentUser||!["approved","changes"].includes(decision))return;
+ try{
+  const ref=doc(db,"customRequests",id),snap=await getDoc(ref);
+  if(!snap.exists())throw new Error("Encomenda não encontrada.");
+  const data=snap.data();if(data.userId!==currentUser.uid)throw new Error("Esta encomenda não pertence à sua conta.");
+  if(data.status!=="previsualizacao_enviada")throw new Error("Esta prévia não está aguardando aprovação.");
+  let message="";
+  if(decision==="approved"){if(!confirm("Confirmar que você aprova esta prévia?"))return}
+  else{const answer=prompt("O que você gostaria que fosse alterado?");if(answer===null)return;message=answer.trim();if(message.length<3)throw new Error("Explique o que precisa ser alterado.");if(message.length>1000)throw new Error("A mensagem deve ter até 1.000 caracteres.")}
+  await updateDoc(ref,{status:decision==="approved"?"previsualizacao_aprovada":"alteracao_solicitada",customerPreviewDecision:decision,customerPreviewMessage:message,customerPreviewDecidedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+  alert(decision==="approved"?"Prévia aprovada. A loja poderá criar seu pedido.":"Pedido de alteração enviado à loja.");
+ }catch(error){alert("Não foi possível registrar sua decisão: "+(error.message||"Erro inesperado."))}
+};
+
 function stopListeners(){if(unsubOrders){unsubOrders();unsubOrders=null}if(unsubRequests){unsubRequests();unsubRequests=null}if(unsubIssues){unsubIssues();unsubIssues=null}orders=[];requests=[];issues=[]}
 function startListeners(user){
  stopListeners();

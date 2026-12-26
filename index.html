@@ -2863,7 +2863,8 @@ if (navigationEntry?.type === "reload") {
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {
   getFirestore, collection, onSnapshot, addDoc, doc, updateDoc, deleteDoc, arrayUnion,
-  query, orderBy, serverTimestamp, where, getDoc, getDocs, setDoc, limit, runTransaction
+  query, orderBy, serverTimestamp, where, getDoc, getDocs, setDoc, limit, runTransaction,
+  deleteField, writeBatch
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import {
   getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword,
@@ -2902,6 +2903,13 @@ const CONFIG = Object.freeze({
 });
 
 let products = [];
+let productCosts = {};
+let privateOrderCosts = {};
+let productCostsLoaded = false;
+let unsubProductCosts = null;
+let unsubPrivateOrderCosts = null;
+let privateCostMigrationPromise = null;
+let privateCostMigrationCompleted = false;
 let orders = [];
 let crmCustomers = [];
 let adminAccounts = [];
@@ -4745,7 +4753,6 @@ async function submitOrder() {
         kitItems: Array.isArray(product?.kitItems) ? product.kitItems : [],
         kitColors: item.kitColors && typeof item.kitColors === "object" ? item.kitColors : null,
         kitColorDetails: item.kitColors && typeof item.kitColors === "object" ? Object.entries(item.kitColors).map(([productId,color]) => ({ productId, productName: products.find(p=>p.id===productId)?.name || "Item do kit", color })) : [],
-        unitCost: product && Number.isFinite(Number(product.unitCost)) ? Number(product.unitCost) : null,
         color: item.color || null,
         size: item.size || null,
         customName: item.customName || null,
@@ -5410,7 +5417,16 @@ async function checkAdminAuth() {
     const admin = await userIsAdmin(currentUser);
     login.classList.toggle("hidden", admin);
     dashboard.classList.toggle("hidden", !admin);
-    if (admin) subscribeAdminOrders(); else unsubscribeAdminOrders();
+    if (admin) {
+      subscribeAdminOrders();
+      subscribePrivateCostData();
+      void migrateLegacyPrivateCostData().catch(error => {
+        console.error("Erro ao proteger custos antigos:", error);
+        showToast("Não foi possível concluir a proteção dos custos antigos. Veja o console.");
+      });
+    } else {
+      unsubscribeAdminOrders();
+    }
     if (!admin) showError("login-error-admin", "Esta conta não tem permissão de administrador.");
     return admin;
   } catch (error) {
@@ -5458,6 +5474,102 @@ window.switchTab = function (name) {
   if (name === "kits") renderKitProductPicker();
   if (["customers", "pos", "requests"].includes(name)) loadCrmData();
 };
+
+// Custos de produção e snapshots financeiros ficam em coleções exclusivas do administrador.
+function subscribePrivateCostData() {
+  if (!unsubProductCosts) {
+    unsubProductCosts = onSnapshot(collection(db, "productCosts"), snapshot => {
+      productCosts = Object.fromEntries(snapshot.docs.map(item => [item.id, item.data()]));
+      productCostsLoaded = true;
+      renderSalesReport();
+    }, error => {
+      productCostsLoaded = false;
+      console.error("Erro ao carregar custos privados dos produtos:", error);
+    });
+  }
+  if (!unsubPrivateOrderCosts) {
+    unsubPrivateOrderCosts = onSnapshot(collection(db, "privateOrderCosts"), snapshot => {
+      privateOrderCosts = Object.fromEntries(snapshot.docs.map(item => [item.id, item.data()]));
+      renderSalesReport();
+    }, error => console.error("Erro ao carregar custos históricos privados:", error));
+  }
+}
+
+async function migrateLegacyPrivateCostData() {
+  if (privateCostMigrationCompleted) return;
+  if (privateCostMigrationPromise) return privateCostMigrationPromise;
+  privateCostMigrationPromise = (async () => {
+    if (!(await userIsAdmin())) return;
+    let migratedProducts = 0;
+    let migratedOrders = 0;
+
+    const productSnapshot = await getDocs(collection(db, "products"));
+    for (const item of productSnapshot.docs) {
+      const data = item.data();
+      if (!Object.prototype.hasOwnProperty.call(data, "unitCost")) continue;
+      const privateRef = doc(db, "productCosts", item.id);
+      const privateSnapshot = await getDoc(privateRef);
+      const existing = privateSnapshot.exists() ? privateSnapshot.data() : {};
+      if (!Object.prototype.hasOwnProperty.call(existing, "unitCost")) {
+        await setDoc(privateRef, {
+          unitCost: data.unitCost ?? null,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+      }
+      await updateDoc(item.ref, { unitCost: deleteField() });
+      migratedProducts++;
+    }
+
+    const orderSnapshot = await getDocs(collection(db, "orders"));
+    for (const item of orderSnapshot.docs) {
+      const data = item.data();
+      if (!Array.isArray(data.items)) continue;
+      const hasLegacyCost = data.items.some(line =>
+        line && Object.prototype.hasOwnProperty.call(line, "unitCost")
+      );
+      if (!hasLegacyCost) continue;
+
+      const historicalCosts = data.items.reduce((list, line, index) => {
+        if (line && Object.prototype.hasOwnProperty.call(line, "unitCost")) {
+          list.push({
+            index,
+            productId: line.productId || null,
+            unitCost: line.unitCost ?? null,
+            qty: Number(line.qty || line.quantity || 1)
+          });
+        }
+        return list;
+      }, []);
+      const costRef = doc(db, "privateOrderCosts", item.id);
+      const costSnapshot = await getDoc(costRef);
+      if (!costSnapshot.exists()) {
+        await setDoc(costRef, {
+          items: historicalCosts,
+          migratedAt: serverTimestamp()
+        });
+      }
+      const cleanItems = data.items.map(line => {
+        const copy = { ...line };
+        delete copy.unitCost;
+        return copy;
+      });
+      await updateDoc(item.ref, { items: cleanItems });
+      migratedOrders++;
+    }
+
+    privateCostMigrationCompleted = true;
+    if (migratedProducts || migratedOrders) {
+      showToast("Custos internos movidos para área protegida.");
+    }
+  })().catch(error => {
+    privateCostMigrationPromise = null;
+    throw error;
+  }).finally(() => {
+    if (privateCostMigrationCompleted) privateCostMigrationPromise = null;
+  });
+  return privateCostMigrationPromise;
+}
+
 function subscribeAdminOrders() {
   if (unsubOrders) return;
   isFirstOrdersLoad = true;
@@ -5478,6 +5590,13 @@ function subscribeAdminOrders() {
 }
 function unsubscribeAdminOrders() {
   if (unsubOrders) { unsubOrders(); unsubOrders = null; }
+  if (unsubProductCosts) { unsubProductCosts(); unsubProductCosts = null; }
+  if (unsubPrivateOrderCosts) { unsubPrivateOrderCosts(); unsubPrivateOrderCosts = null; }
+  productCosts = {};
+  privateOrderCosts = {};
+  productCostsLoaded = false;
+  privateCostMigrationCompleted = false;
+  privateCostMigrationPromise = null;
   unsubscribePackingOrders();
   orders = [];
   renderAdminOrders();
@@ -5829,10 +5948,14 @@ function renderSalesReport() {
   paidOrders.forEach(order => {
     let orderCost = 0;
     let hasAllCosts = true;
-    (order.items || []).forEach(item => {
+    const historical = new Map((privateOrderCosts[order.id]?.items || []).map(entry => [Number(entry.index), entry.unitCost]));
+    (order.items || []).forEach((item, itemIndex) => {
       const qty = Number(item.qty || item.quantity || 0);
       const product = productMap.get(item.productId);
-      const unitCost = item.unitCost !== undefined && item.unitCost !== null ? item.unitCost : product?.unitCost;
+      const hasHistorical = historical.has(itemIndex);
+      const unitCost = hasHistorical
+        ? historical.get(itemIndex)
+        : (productCosts[item.productId]?.unitCost ?? item.unitCost ?? product?.unitCost);
       if (unitCost === null || unitCost === undefined || !Number.isFinite(Number(unitCost))) hasAllCosts = false;
       else orderCost += Number(unitCost) * qty;
       const key = item.productId || item.name || "Produto";
@@ -6600,7 +6723,7 @@ window.createPosOrder=async function(event){
   const customer=selectedPosAccount;if(!customer){alert("Pesquise o telefone e selecione a conta do cliente antes de finalizar a venda.");return;}if(!crmPosLines.length){alert("Adicione pelo menos um produto.");return;}
   const subtotal=roundMoney(crmPosLines.reduce((a,x)=>a+x.price*x.qty,0)),discount=roundMoney(Math.max(0,Number(byId("crm-pos-discount").value)||0)),shipping=roundMoney(Math.max(0,Number(byId("crm-pos-shipping").value)||0));if(discount>subtotal){alert("O desconto não pode ser maior que o subtotal.");return;}
   const total=roundMoney(subtotal-discount+shipping),orderId=`PL-P-${Date.now().toString().slice(-8)}`,paid=byId("crm-pos-paid").value==="paid";
-  const items=crmPosLines.map(x=>({...(x.productId?{productId:x.productId}:{}),name:x.name,description:x.description||"",price:x.price,qty:x.qty,quantityDiscountPercent:0,quantityDiscountAmount:0,lineTotal:roundMoney(x.price*x.qty),isKit:x.isKit,kitItems:x.kitItems,color:x.color,notes:x.notes||"",imageUrl:x.imageUrl||null,isCustom:x.isCustom===true,unitCost:null}));
+  const items=crmPosLines.map(x=>({...(x.productId?{productId:x.productId}:{}),name:x.name,description:x.description||"",price:x.price,qty:x.qty,quantityDiscountPercent:0,quantityDiscountAmount:0,lineTotal:roundMoney(x.price*x.qty),isKit:x.isKit,kitItems:x.kitItems,color:x.color,notes:x.notes||"",imageUrl:x.imageUrl||null,isCustom:x.isCustom===true}));
   const customerAddress=[customer.street,customer.number,customer.complement,customer.neighborhood,customer.city,customer.state].filter(Boolean).join(", ");
   const data={orderId,userId:customer.uid,customer:{name:customer.name||"Cliente",phone:customer.phone||"",cep:customer.cep||"",email:customer.email||"",address:customerAddress},items,productIds:[...new Set(items.map(x=>x.productId).filter(Boolean))],subtotal,discountAmount:discount,couponCode:null,expressFee:0,isExpress:false,amountBeforeShipping:roundMoney(subtotal-discount),shippingFee:shipping,total,shippingStatus:shipping?"quoted":"free",paymentStatus:paid?"paid":"pending_payment",paymentMethod:byId("crm-pos-method").value,status:"novo",reviewed:false,origin:"presencial",internalNotes:byId("crm-pos-notes").value.trim(),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
   const button=byId("crm-pos-submit");button.disabled=true;button.textContent="Salvando…";
@@ -6791,7 +6914,7 @@ window.editProduct = function (id) {
   byId("p-name").value = product.name || "";
   byId("p-desc").value = product.description || "";
   byId("p-price").value = product.price ?? "";
-  byId("p-unit-cost").value = product.unitCost ?? "";
+  byId("p-unit-cost").value = productCosts[product.id]?.unitCost ?? product.unitCost ?? "";
   byId("p-print-minutes").value = product.printMinutes ?? "";
   byId("p-cat").value = product.category || "";
   byId("p-colors").value = product.colors || "";
@@ -6844,7 +6967,7 @@ window.saveProduct = async function (event) {
     const imageURLs = [];
     for (const item of pendingImages) imageURLs.push(item.file ? await uploadCloudinaryImage(item.file) : item.url);
     const productData = {
-      name, description, price: roundMoney(price), unitCost: unitCost === null ? null : roundMoney(unitCost), printMinutes, category, colors, sizes,
+      name, description, price: roundMoney(price), printMinutes, category, colors, sizes,
       isEco: byId("p-eco").checked,
       isHandmade: byId("p-handmade").checked,
       quantityDiscounts,
@@ -6856,8 +6979,22 @@ window.saveProduct = async function (event) {
       images: imageURLs,
       updatedAt: serverTimestamp()
     };
-    if (id) await updateDoc(doc(db, "products", id), productData);
-    else await addDoc(collection(db, "products"), { ...productData, createdAt: serverTimestamp() });
+    const productRef = id ? doc(db, "products", id) : doc(collection(db, "products"));
+    const batch = writeBatch(db);
+    batch.set(productRef, {
+      ...productData,
+      ...(!id ? { createdAt: serverTimestamp() } : {})
+    }, { merge: true });
+    batch.set(doc(db, "productCosts", productRef.id), {
+      unitCost: unitCost === null ? null : roundMoney(unitCost),
+      updatedAt: serverTimestamp()
+    }, { merge: true });
+    await batch.commit();
+    productCosts[productRef.id] = {
+      ...(productCosts[productRef.id] || {}),
+      unitCost: unitCost === null ? null : roundMoney(unitCost)
+    };
+    renderSalesReport();
     resetProductForm();
     byId("product-form-title").textContent = "Novo produto";
     showToast("Produto salvo!");
@@ -6866,7 +7003,15 @@ window.saveProduct = async function (event) {
 };
 window.deleteProduct = async function (id) {
   if (!(await userIsAdmin()) || !confirm("Excluir este produto?")) return;
-  try { await deleteDoc(doc(db, "products", id)); showToast("Produto excluído."); }
+  try {
+    const batch = writeBatch(db);
+    batch.delete(doc(db, "products", id));
+    batch.delete(doc(db, "productCosts", id));
+    await batch.commit();
+    delete productCosts[id];
+    renderSalesReport();
+    showToast("Produto excluído.");
+  }
   catch (error) { alert(firebaseMessage(error)); }
 };
 

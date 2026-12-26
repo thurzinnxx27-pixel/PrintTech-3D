@@ -1616,6 +1616,84 @@ input::-webkit-strong-password-auto-fill-button {
 @media(max-width:480px){#pt-email-verify{padding:14px!important}#pt-email-verify .ptv-card{padding:24px 18px!important;border-radius:19px!important}#pt-email-verify .ptv-code{gap:6px!important;margin:21px auto 14px!important}#pt-email-verify .ptv-code input,#pt-email-verify .ptv-code input.filled,#pt-email-verify .ptv-code input.ptv-roll{height:51px!important;border-radius:10px!important;font-size:21px!important}#pt-email-verify .ptv-card.is-success{min-height:275px!important;padding:30px 20px!important}}
 @media(prefers-reduced-motion:reduce){#pt-email-verify .ptv-card,#pt-email-verify .ptv-card *,#pt-email-verify .ptv-code input{animation:none!important;transition:none!important}}
 
+
+/* =========================================================
+   PRINTTECH 3D — REVISÃO GERAL DE USABILIDADE E TOQUE
+   ========================================================= */
+html{scroll-padding-top:14px;-webkit-text-size-adjust:100%}
+body{overflow-x:hidden;overscroll-behavior-x:none}
+button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,input,select,textarea{font-family:inherit}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(0,174,66,.28);outline-offset:2px}
+.pl-ai-launch{z-index:89!important}
+.pl-ai-invite{z-index:88!important}
+.pt-menu-mobile-only{display:none!important}
+
+@media(hover:none),(pointer:coarse){
+  .product-card:hover,.makerworld-card:hover{transform:none!important;box-shadow:var(--shadow-sm)!important}
+  .btn-primary:hover,.btn-outline:hover,.btn-ghost:hover,.pl-ai-launch:hover{transform:none!important}
+}
+
+@media(max-width:700px){
+  .site-header{z-index:500!important}
+  .header-inner{
+    display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;
+    align-items:center!important;justify-content:space-between!important;
+    gap:8px!important;padding:10px 13px!important;min-width:0
+  }
+  .brand{display:flex!important;align-items:center;gap:8px!important;flex:0 1 auto;min-width:0;max-width:58%}
+  .brand>span:last-child{display:inline!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+  .brand-mark{width:34px!important;height:34px!important;flex:0 0 34px!important}
+  .nav{display:flex!important;align-items:center;gap:0!important;flex:0 0 auto;min-width:0;width:auto}
+  .nav>*:not(.cart-btn){display:none!important}
+  .nav>.cart-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 11px!important;margin:0!important;font-size:13px!important}
+  .pt-global-menu{z-index:501!important;position:relative;flex:0 0 auto!important}
+  .pt-menu-trigger{width:42px!important;height:42px!important;min-height:42px!important;border-radius:12px!important}
+  .pt-menu-panel{
+    top:calc(100% + 8px)!important;right:0!important;
+    width:min(320px,calc(100vw - 24px))!important;
+    max-height:calc(100dvh - 84px);overflow-y:auto;overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;padding:9px!important;z-index:502!important
+  }
+  .pt-menu-panel a,.pt-menu-panel button{min-height:48px;padding:13px!important}
+  .pt-menu-mobile-only{display:flex!important}
+  .btn,.filter-btn,.packing-filter,.pickup-admin-filter,.tab,.testimonial-nav,
+  .theme-toggle,.layout-toggle,.icon-btn,.modal-close,.qty button,.remove-btn,
+  .password-visibility-btn{min-height:44px}
+  .container{padding-left:14px!important;padding-right:14px!important}
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]):not([type="range"]):not([type="color"]),
+  select,textarea{font-size:16px!important;max-width:100%}
+  .modal-overlay{padding:8px!important;align-items:flex-end!important}
+  .modal-content{
+    width:100%!important;max-width:100%!important;
+    max-height:calc(100dvh - 16px)!important;overflow-y:auto!important;
+    overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+    border-radius:20px 20px 12px 12px
+  }
+  .modal-info{padding:18px!important}
+  .modal-close{width:44px!important;height:44px!important;top:8px!important;right:8px!important}
+  .cart-drawer{width:min(100%,520px)!important;height:100dvh!important;max-height:100dvh!important;overscroll-behavior:contain}
+  .cart-body{min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+  .cart-footer{padding-bottom:calc(16px + env(safe-area-inset-bottom))!important}
+  .admin-head{align-items:stretch!important;flex-direction:column!important;gap:10px}
+  .admin-head>.btn{width:100%}
+  #view-account,#view-admin{padding-bottom:96px}
+  .pl-ai-launch{
+    right:12px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;
+    max-width:calc(100vw - 24px)
+  }
+  .wa-float{
+    right:14px!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;
+    width:50px!important;height:50px!important
+  }
+}
+@media(max-width:380px){
+  .brand>span:last-child{font-size:12.5px}
+  .nav>.cart-btn{padding-left:8px!important;padding-right:8px!important;font-size:12px!important}
+  .pt-menu-panel{width:calc(100vw - 20px)!important}
+  .modal-overlay{padding:5px!important}
+}
+
 </style>
 
 <link rel="manifest" href="/PrintTech-3D/manifest.webmanifest">
@@ -1690,6 +1768,8 @@ input::-webkit-strong-password-auto-fill-button {
         <a href="./cliente/" onclick="closePtGlobalMenu()">👤 Área do Cliente</a>
         <a href="./presencial/" onclick="closePtGlobalMenu()">🛍️ Portal de pedidos presenciais</a>
         <button type="button" onclick="showView('account');closePtGlobalMenu()">🔐 Minha conta / Entrar</button>
+        <button type="button" class="pt-menu-mobile-only" onclick="toggleTheme(event);closePtGlobalMenu()">🌗 Alternar tema claro/escuro</button>
+        <button type="button" class="pt-menu-mobile-only" onclick="cycleLayoutMode();closePtGlobalMenu()">📱 Alternar modo de visualização</button>
         <a href="https://wa.me/5541988896304" target="_blank" rel="noopener">💬 Falar pelo WhatsApp</a>
       </div>
     </div>

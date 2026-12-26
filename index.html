@@ -7664,7 +7664,7 @@ function printLabAIOpenOrder() {
       <div class="pl-ai-order-field"><label for="pl-order-qty">Quantidade *</label><input id="pl-order-qty" type="number" min="1" max="50" value="1" required></div>
       <div class="pl-ai-order-grid"><div class="pl-ai-order-field"><label for="pl-order-color">Cor desejada</label><input id="pl-order-color" maxlength="120" placeholder="Ex.: preto fosco"></div><div class="pl-ai-order-field"><label for="pl-order-measures">Medidas aproximadas</label><input id="pl-order-measures" maxlength="300" placeholder="Ex.: 15 x 8 x 4 cm"></div></div>
       <div class="pl-ai-order-field"><label for="pl-order-details">Detalhes, personalizações e observações</label><textarea id="pl-order-details" maxlength="2000" placeholder="Formato, encaixes, texto, logotipo, preferências..."></textarea></div>
-      <div class="pl-ai-order-field"><label for="pl-order-images">Imagens de referência (até 5 imagens, máximo 5 MB cada)</label><input id="pl-order-images" type="file" accept="image/*" multiple><div class="pl-ai-order-preview" id="pl-order-preview"></div></div>
+      <div class="pl-ai-order-field"><label for="pl-order-images">Imagens de referência (até 5 imagens, máximo 5 MB cada)</label><input id="pl-order-images" type="file" accept="image/*" multiple><div class="pl-ai-order-preview" id="pl-order-preview"></div></div><div class="pl-ai-order-field"><label for="pl-order-model-file">Modelo 3D (STL ou 3MF · opcional)</label><input id="pl-order-model-file" type="file" accept=".stl,.3mf,model/stl,application/sla,application/vnd.ms-3mfdocument"><small class="printcalc-note">Um arquivo de até 50 MB. O arquivo será anexado à sua solicitação de orçamento.</small></div>
       <div class="pl-ai-order-note">📌 A solicitação ficará como <strong>Aguardando análise</strong>. O envio não significa aprovação, preço fechado ou início da produção. Você receberá o retorno pela sua conta.</div>
       <div class="pl-ai-order-actions"><button type="button" class="pl-ai-order-cancel" id="pl-order-cancel">Voltar à conversa</button><button type="submit" class="pl-ai-order-submit" id="pl-order-review">Revisar encomenda</button></div>
     </form></div>`;
@@ -7685,13 +7685,17 @@ async function printLabAISubmitOrderReview(event){
   const quantity=Math.max(1,Math.min(50,Number(byId("pl-order-qty").value)||1));
   if(!description){alert("Descreva o que deseja encomendar.");return;}
   const files=[...(byId("pl-order-images").files||[])];if(files.length>5){alert("Envie no máximo 5 imagens.");return;}
+  const model3dFile=byId("pl-order-model-file")?.files?.[0]||null;
+  if(model3dFile&&!["stl","3mf"].includes(String(model3dFile.name).split(".").pop().toLowerCase())){alert("O modelo deve ser um arquivo .STL ou .3MF.");return;}
+  if(model3dFile&&model3dFile.size>50*1024*1024){alert("O modelo 3D deve ter até 50 MB.");return;}
   const color=byId("pl-order-color").value.trim(),measures=byId("pl-order-measures").value.trim(),notes=byId("pl-order-details").value.trim();
   const summary=`ENCOMENDA PERSONALIZADA\n\nCliente: ${customerName}\nE-mail: ${customerEmail}\nTelefone: ${customerPhone}\n\nO que deseja: ${description}\nQuantidade: ${quantity}\nCor: ${color||"A definir"}\nMedidas: ${measures||"A definir"}\nDetalhes: ${notes||"Nenhum"}\nImagens: ${files.length}\n\nA solicitação será enviada para análise da PrintTech, sem preço ou produção aprovados.\n\nConfirmar envio?`;
   if(!confirm(summary))return;
   const button=byId("pl-order-review");button.disabled=true;button.textContent="Enviando solicitação…";
   try{
     const imageUrls=[];for(const file of files)imageUrls.push(await uploadCloudinaryImage(file,5*1024*1024));
-    const data={userId:currentUser.uid,customerName,customerEmail,customerPhone,description,quantity,color,measures,notes,images:imageUrls,quotedPrice:null,status:"recebida",source:"assistente_ia",createdBy:"ai",createdByType:"ai",origin:"assistente_ia",conversationSummary:printLabAIHistory.slice(-10).map(m=>`${m.role}: ${m.text}`).join("\n").slice(0,5000),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
+    const uploadedModel=model3dFile?await uploadCloudinaryRawFile(model3dFile):null;
+    const data={userId:currentUser.uid,customerName,customerEmail,customerPhone,description,quantity,color,measures,notes,images:imageUrls,...(uploadedModel?{modelFile:uploadedModel}:{}),quotedPrice:null,status:"recebida",source:"assistente_ia",createdBy:"ai",createdByType:"ai",origin:"assistente_ia",conversationSummary:printLabAIHistory.slice(-10).map(m=>`${m.role}: ${m.text}`).join("\n").slice(0,5000),createdAt:serverTimestamp(),updatedAt:serverTimestamp()};
     const requestRef=await addDoc(collection(db,"customRequests"),data);
     byId("pl-ai-order-layer").hidden=true;printLabAIAddMessage(`Sua solicitação foi enviada! 💚\n\nNúmero de referência: ${requestRef.id}\nStatus: Aguardando análise.\n\nEla já está vinculada à sua conta e aparecerá em suas encomendas personalizadas. A equipe da PrintTech vai avaliar os detalhes e retornar com as próximas informações.`,"bot");
     printLabAIHistory.push({role:"model",text:`Solicitação personalizada enviada. Referência: ${requestRef.id}. Status: aguardando análise.`});printLabAIHistory=printLabAIHistory.slice(-12);

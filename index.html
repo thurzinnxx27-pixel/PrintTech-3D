@@ -2898,6 +2898,7 @@ const CONFIG = Object.freeze({
   storeName: "PrintTech 3D",
   cloudinaryCloudName: "saemfnk0",
   cloudinaryPreset: "Impressão 3D",
+  cloudinaryFilePreset: "printtech_3d_files",
   pixKey: "arthurnass@icloud.com",
   whatsappAdmin: "5541988896304",
   couponCode: "PRIMEIRACOMPRA",
@@ -4015,7 +4016,7 @@ async function uploadCloudinaryRawFile(file, maxBytes = 50 * 1024 * 1024) {
   if (file.size <= 0 || file.size > maxBytes) throw new Error("O arquivo 3D deve ter até 50 MB.");
   const form = new FormData();
   form.append("file", file);
-  form.append("upload_preset", CONFIG.cloudinaryPreset);
+  form.append("upload_preset", CONFIG.cloudinaryFilePreset);
   form.append("folder", "printtech3d/modelos");
   const response = await fetch("https://api.cloudinary.com/v1_1/" + CONFIG.cloudinaryCloudName + "/raw/upload", { method: "POST", body: form });
   const data = await response.json().catch(() => ({}));

@@ -2596,7 +2596,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
           </div>
           <div class="card"><h3>📥 Encomendas recebidas</h3>
             <p class="crm-muted">Acompanhe, aprove para transformar em pedido ou cancele as solicitações.</p>
-            <label class="field"><span>Filtrar por situação</span><select id="crm-request-filter" onchange="loadCustomRequests()"><option value="all">Todas</option><option value="recebida">Recebidas</option><option value="analise">Em análise</option><option value="orcamento">Orçamento enviado</option><option value="aprovada">Aprovadas</option><option value="concluida">Concluídas</option><option value="recusada">Canceladas / recusadas</option></select></label>
+            <label class="field"><span>Filtrar por situação</span><select id="crm-request-filter" onchange="loadCustomRequests()"><option value="all">Todas</option><option value="recebida">Recebidas</option><option value="analise">Em análise</option><option value="orcamento">Orçamento enviado</option><option value="previsualizacao_enviada">Prévia enviada</option><option value="previsualizacao_aprovada">Prévia aprovada</option><option value="alteracao_solicitada">Aguardando alterações</option><option value="aprovada">Aprovadas</option><option value="concluida">Concluídas</option><option value="recusada">Canceladas / recusadas</option></select></label>
             <div id="crm-requests-list" class="crm-list"><div class="empty">Carregando…</div></div></div>
         </div>
       </section>
@@ -3979,7 +3979,7 @@ async function uploadCloudinaryVideo(file, maxBytes = 100 * 1024 * 1024) {
   return { url: data.secure_url, publicId: data.public_id || "", duration: Number(data.duration) || 0, bytes: Number(data.bytes) || file.size };
 }
 async function uploadCloudinaryImage(file, maxBytes = CONFIG.maxImageBytes) {
-  if (!file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem.");
+  if (!file || !file.type.startsWith("image/")) throw new Error("Escolha um arquivo de imagem.");
   if (file.size > maxBytes) throw new Error(`A imagem deve ter no máximo ${Math.round(maxBytes / 1024 / 1024)} MB.`);
   const form = new FormData();
   form.append("file", file);
@@ -3989,6 +3989,54 @@ async function uploadCloudinaryImage(file, maxBytes = CONFIG.maxImageBytes) {
   if (!response.ok || !data.secure_url) throw new Error(data.error?.message || "Falha no envio da imagem.");
   return data.secure_url;
 }
+window.uploadCustomRequestPreview=async function(id,event){
+  if(!(await userIsAdmin()))return;
+  const input=event.currentTarget;const file=input.files&&input.files[0];if(!file)return;
+  try{
+    if(!file.type.startsWith("image/"))throw new Error("Escolha uma imagem válida.");
+    if(file.size>CONFIG.maxImageBytes)throw new Error("A prévia deve ter até 5 MB.");
+    input.disabled=true;
+    const url=await uploadCloudinaryImage(file,CONFIG.maxImageBytes);
+    await updateDoc(doc(db,"customRequests",id),{previewImageUrl:url,previewUploadedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await loadCustomRequests();showToast("Prévia salva. Agora clique em Enviar prévia ao cliente.");
+  }catch(error){alert("Não foi possível salvar a prévia: "+firebaseMessage(error));}
+  finally{input.disabled=false;input.value="";}
+};
+window.sendCustomRequestPreview=async function(id){
+  if(!(await userIsAdmin()))return;
+  try{
+    const ref=doc(db,"customRequests",id);const snap=await getDoc(ref);
+    if(!snap.exists())throw new Error("Encomenda não encontrada.");
+    const data=snap.data();
+    if(!data.previewImageUrl||!safeImageURL(data.previewImageUrl))throw new Error("Envie uma imagem de prévia antes.");
+    if(data.quotedPrice===null||data.quotedPrice===undefined||!Number.isFinite(Number(data.quotedPrice)))throw new Error("Defina o orçamento antes de enviar a prévia.");
+    await updateDoc(ref,{status:"previsualizacao_enviada",customerPreviewDecision:null,customerPreviewMessage:"",customerPreviewDecidedAt:null,previewSentAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await loadCustomRequests();showToast("Prévia enviada. O cliente poderá aprovar ou pedir alterações.");
+  }catch(error){alert("Não foi possível enviar a prévia: "+firebaseMessage(error));}
+};
+window.decideCustomRequestPreview=async function(id,decision){
+  if(!currentUser||!["approved","changes"].includes(decision))return;
+  try{
+    const ref=doc(db,"customRequests",id);const snap=await getDoc(ref);
+    if(!snap.exists())throw new Error("Encomenda não encontrada.");
+    const data=snap.data();
+    if(data.userId!==currentUser.uid)throw new Error("Esta encomenda não pertence à sua conta.");
+    if(data.status!=="previsualizacao_enviada")throw new Error("Esta prévia não está aguardando aprovação.");
+    let message="";
+    if(decision==="approved"){
+      if(!confirm("Confirmar que você aprova esta prévia para a PrintTech 3D preparar o pedido?"))return;
+    }else{
+      const answer=prompt("O que você gostaria que fosse alterado na prévia?");
+      if(answer===null)return;
+      message=answer.trim();
+      if(message.length<3)throw new Error("Explique o que precisa ser alterado.");
+      if(message.length>1000)throw new Error("A mensagem deve ter até 1.000 caracteres.");
+    }
+    await updateDoc(ref,{status:decision==="approved"?"previsualizacao_aprovada":"alteracao_solicitada",customerPreviewDecision:decision,customerPreviewMessage:message,customerPreviewDecidedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    showToast(decision==="approved"?"Prévia aprovada. A loja poderá criar seu pedido.":"Pedido de alteração enviado à loja.");
+  }catch(error){alert("Não foi possível registrar sua decisão: "+firebaseMessage(error));}
+};
+
 window.handleAvatarUpload = async function (event) {
   const file = event.target.files?.[0];
   if (!file || !currentUser) return;
@@ -5307,8 +5355,16 @@ function subscribeMyOrders() {
 function renderClientCustomRequests(){
   const box=byId("client-custom-requests");if(!box)return;
   if(!myCustomRequests.length){box.innerHTML='<div class="empty">Você ainda não tem encomendas personalizadas.</div>';return;}
-  const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada — pedido criado",recusada:"Cancelada / não será produzida",concluida:"Concluída"};
-  box.innerHTML=myCustomRequests.map(r=>`<article class="crm-item"><div class="crm-item-head"><strong>Encomenda personalizada ${r.source === "assistente_ia" ? "· 🤖 IA" : ""}</strong><span class="badge">${labels[r.status]||"Recebida"}</span></div><p style="font-size:13px">${esc(r.description||"")}</p><div class="crm-muted">${Number(r.quantity)||1} unidade(s) ${r.color?"· "+esc(r.color):""} ${r.measures?"· "+esc(r.measures):""}</div>${r.quotedPrice!==null&&r.quotedPrice!==undefined?`<strong>Orçamento: ${fmt(r.quotedPrice)}</strong>`:"<span class='crm-muted'>Orçamento em análise</span>"}${r.convertedOrderId?`<p class="crm-muted">Seu pedido ${esc(r.convertedOrderId)} também está disponível abaixo em Meus Pedidos.</p>`:""}<div class="crm-preview">${(r.images||[]).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Imagem da encomenda"></a>`).join("")}</div></article>`).join("");
+  const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",previsualizacao_enviada:"Prévia aguardando sua aprovação",previsualizacao_aprovada:"Prévia aprovada",alteracao_solicitada:"Aguardando ajustes",aprovada:"Pedido criado",recusada:"Cancelada / não será produzida",concluida:"Concluída"};
+  box.innerHTML=myCustomRequests.map(r=>{
+    const preview=safeImageURL(r.previewImageUrl)?'<div style="margin-top:12px"><strong>Prévia para aprovação</strong><a href="'+esc(r.previewImageUrl)+'" target="_blank" rel="noopener"><img src="'+esc(r.previewImageUrl)+'" alt="Prévia do produto personalizado" style="display:block;width:100%;max-width:360px;max-height:280px;object-fit:contain;border-radius:12px;margin-top:8px;border:1px solid var(--border)"></a></div>':"";
+    const actions=r.status==="previsualizacao_enviada"?'<div class="crm-actions" style="margin-top:12px"><button type="button" class="btn btn-primary btn-sm" onclick="decideCustomRequestPreview(\''+esc(r.id)+'\',\'approved\')">✓ Aprovar prévia</button><button type="button" class="btn btn-outline btn-sm" onclick="decideCustomRequestPreview(\''+esc(r.id)+'\',\'changes\')">Pedir alterações</button></div>':"";
+    const decision=r.status==="alteracao_solicitada"&&r.customerPreviewMessage?'<p class="crm-muted">Sua solicitação de alteração: '+esc(r.customerPreviewMessage)+'</p>':"";
+    const quote=r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong>Orçamento: '+fmt(r.quotedPrice)+'</strong>':'<span class="crm-muted">Orçamento em análise</span>';
+    const converted=r.convertedOrderId?'<p class="crm-muted">Seu pedido '+esc(r.convertedOrderId)+' também está disponível abaixo em Meus Pedidos.</p>':"";
+    const images='<div class="crm-preview">'+(r.images||[]).map(url=>'<a href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt="Imagem de referência"></a>').join("")+'</div>';
+    return '<article class="crm-item"><div class="crm-item-head"><strong>Encomenda personalizada '+(r.source==="assistente_ia"?"· 🤖 IA":"")+'</strong><span class="badge">'+(labels[r.status]||"Recebida")+'</span></div><p style="font-size:13px">'+esc(r.description||"")+'</p><div class="crm-muted">'+(Number(r.quantity)||1)+' unidade(s) '+(r.color?"· "+esc(r.color):"")+' '+(r.measures?"· "+esc(r.measures):"")+'</div>'+quote+preview+actions+decision+converted+images+'</article>';
+  }).join("");
 }
 
 function orderTimelineHTML(order) {
@@ -6759,21 +6815,22 @@ async function loadCustomRequests(){
     const snap=await getDocs(query(collection(db,"customRequests"),orderBy("createdAt","desc")));
     let rows=snap.docs.map(d=>({id:d.id,...d.data()}));
     const filter=byId("crm-request-filter")?.value||"all";if(filter!=="all")rows=rows.filter(r=>r.status===filter);
-    box.innerHTML=rows.length?rows.map(r=>`<article class="crm-item">
-      <div class="crm-item-head"><strong>${esc(r.customerName||"Cliente")}</strong><span class="badge">${r.source === "assistente_ia" ? "🤖 Criada pela IA · " : ""}${esc(({recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada",recusada:"Cancelada / recusada",concluida:"Concluída"})[r.status]||r.status||"Recebida")}</span></div>
-      <div class="crm-muted">${esc(r.customerPhone||"")} ${r.userId?"· Conta vinculada":"· Sem conta vinculada"} ${r.source === "assistente_ia" ? "· 🤖 Criada pela IA" : ""}</div>
-      <p style="font-size:13px;margin:8px 0">${esc(r.description||"")}</p><div class="crm-muted">${Number(r.quantity)||1} unidade(s) ${r.color?"· "+esc(r.color):""} ${r.measures?"· "+esc(r.measures):""}</div>
-       ${r.intendedUse?`<p class="crm-muted">Finalidade: ${esc(r.intendedUse)}</p>`:""}
-       ${r.printCalculation?`<div class="crm-item" style="margin:8px 0"><strong>Estimativa do cliente: ${fmt(r.printCalculation.estimatedTotal||0)}</strong><div class="crm-muted">${r.printCalculation.grams} g · ${Number(r.printCalculation.durationHours||0).toFixed(2)} h · estimativa/un.: ${fmt(r.printCalculation.estimatedUnitPrice||0)}</div></div>`:""}
-       <label class="field"><span>Orçamento final por unidade (R$)</span><input id="crm-quote-${esc(r.id)}" type="number" min="0.01" step="0.01" value="${r.quotedPrice!==null&&r.quotedPrice!==undefined?Number(r.quotedPrice):""}" placeholder="Informe o preço unitário"></label>
-       <button type="button" class="btn btn-outline btn-sm" onclick="saveCustomRequestQuote('${esc(r.id)}')">Salvar orçamento</button>
-      ${r.quotedPrice!==null&&r.quotedPrice!==undefined?`<strong>Orçamento: ${fmt(r.quotedPrice)}</strong>`:"<span class='crm-muted'>Sem orçamento definido</span>"}
-      <div class="crm-preview">${(r.images||[]).map(url=>`<a href="${esc(url)}" target="_blank" rel="noopener"><img src="${esc(url)}" alt="Referência enviada"></a>`).join("")}</div>
-      <label class="field"><span>Atualizar etapa</span><select onchange="updateCustomRequestStatus('${esc(r.id)}',this.value)">${[["recebida","Recebida"],["analise","Em análise"],["orcamento","Orçamento enviado"],["aprovada","Aprovada"],["recusada","Cancelada / recusada"],["concluida","Concluída"]].map(([v,l])=>`<option value="${v}" ${r.status===v?"selected":""}>${l}</option>`).join("")}</select></label>
-      <div class="crm-actions">${!r.convertedOrderId?`<button type="button" class="btn btn-primary btn-sm" onclick="approveCustomRequest('${esc(r.id)}')">✓ Aprovar e criar pedido</button>`:"<span class='crm-muted'>Pedido criado: "+esc(r.convertedOrderId)+"</span>"}<button type="button" class="btn btn-outline btn-sm" onclick="cancelCustomRequest('${esc(r.id)}')">Cancelar / retirar</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteCustomRequest('${esc(r.id)}')">🗑 Excluir</button></div>
-    </article>`).join(""):'<div class="empty">Nenhuma encomenda nesta situação.</div>';
+    const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",previsualizacao_enviada:"Prévia enviada ao cliente",previsualizacao_aprovada:"Prévia aprovada pelo cliente",alteracao_solicitada:"Cliente pediu alterações",aprovada:"Pedido criado",recusada:"Cancelada / recusada",concluida:"Concluída"};
+    box.innerHTML=rows.length?rows.map(r=>{
+      const preview=safeImageURL(r.previewImageUrl)?'<a href="'+esc(r.previewImageUrl)+'" target="_blank" rel="noopener"><img src="'+esc(r.previewImageUrl)+'" alt="Prévia enviada" style="display:block;width:100%;max-width:280px;max-height:200px;object-fit:contain;border-radius:10px;margin:8px 0"></a>':'<span class="crm-muted">Nenhuma prévia carregada.</span>';
+      const approved=r.status==="previsualizacao_aprovada";
+      const creation=r.convertedOrderId?'<span class="crm-muted">Pedido criado: '+esc(r.convertedOrderId)+'</span>':(approved?'<button type="button" class="btn btn-primary btn-sm" onclick="approveCustomRequest(\''+esc(r.id)+'\')">✓ Criar pedido aprovado</button>':'<span class="crm-muted">Aguardando o cliente aprovar a prévia.</span>');
+      const customerMessage=r.customerPreviewMessage?'<div class="crm-item" style="margin:8px 0"><strong>Mensagem do cliente</strong><p>'+esc(r.customerPreviewMessage)+'</p></div>':"";
+      const calculation=r.printCalculation?'<div class="crm-item" style="margin:8px 0"><strong>Estimativa do cliente: '+fmt(r.printCalculation.estimatedTotal||0)+'</strong><div class="crm-muted">'+esc(r.printCalculation.grams||"")+' g · '+Number(r.printCalculation.durationHours||0).toFixed(2)+' h · estimativa/un.: '+fmt(r.printCalculation.estimatedUnitPrice||0)+'</div></div>':"";
+      const refImages='<div class="crm-preview">'+(r.images||[]).map(url=>'<a href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt="Referência enviada"></a>').join("")+'</div>';
+      const statuses=[["recebida","Recebida"],["analise","Em análise"],["orcamento","Orçamento enviado"],["recusada","Cancelada / recusada"],["concluida","Concluída"]];
+      const statusSelect='<label class="field"><span>Atualizar etapa administrativa</span><select onchange="updateCustomRequestStatus(\''+esc(r.id)+'\',this.value)">'+statuses.map(pair=>'<option value="'+pair[0]+'" '+(r.status===pair[0]?"selected":"")+'>'+pair[1]+'</option>').join("")+'</select></label>';
+      const previewTools='<div style="margin-top:12px"><strong>Prévia da peça</strong>'+preview+'<label class="field"><span>Enviar ou substituir imagem da prévia</span><input type="file" accept="image/*" onchange="uploadCustomRequestPreview(\''+esc(r.id)+'\',event)"></label><button type="button" class="btn btn-outline btn-sm" onclick="sendCustomRequestPreview(\''+esc(r.id)+'\')">Enviar prévia ao cliente</button></div>';
+      return '<article class="crm-item"><div class="crm-item-head"><strong>'+esc(r.customerName||"Cliente")+'</strong><span class="badge">'+(r.source==="assistente_ia"?"🤖 Criada pela IA · ":"")+(labels[r.status]||r.status||"Recebida")+'</span></div><div class="crm-muted">'+esc(r.customerPhone||"")+' '+(r.userId?"· Conta vinculada":"· Sem conta vinculada")+'</div><p style="font-size:13px;margin:8px 0">'+esc(r.description||"")+'</p><div class="crm-muted">'+(Number(r.quantity)||1)+' unidade(s) '+(r.color?"· "+esc(r.color):"")+' '+(r.measures?"· "+esc(r.measures):"")+'</div>'+(r.intendedUse?'<p class="crm-muted">Finalidade: '+esc(r.intendedUse)+'</p>':"")+calculation+'<label class="field"><span>Orçamento final por unidade (R$)</span><input id="crm-quote-'+esc(r.id)+'" type="number" min="0.01" step="0.01" value="'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?Number(r.quotedPrice):"")+'" placeholder="Informe o preço unitário"></label><button type="button" class="btn btn-outline btn-sm" onclick="saveCustomRequestQuote(\''+esc(r.id)+'\')">Salvar orçamento</button>'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong style="display:block;margin-top:8px">Orçamento: '+fmt(r.quotedPrice)+'</strong>':'<span class="crm-muted">Sem orçamento definido</span>')+refImages+previewTools+customerMessage+statusSelect+'<div class="crm-actions">'+creation+'<button type="button" class="btn btn-outline btn-sm" onclick="cancelCustomRequest(\''+esc(r.id)+'\')">Cancelar / retirar</button><button type="button" class="btn btn-ghost btn-sm" style="color:var(--danger)" onclick="deleteCustomRequest(\''+esc(r.id)+'\')">🗑 Excluir</button></div></article>';
+    }).join(""):'<div class="empty">Nenhuma encomenda nesta situação.</div>';
   }catch(e){box.innerHTML='<div class="empty">Não foi possível carregar as encomendas. Verifique as regras do Firestore.</div>';console.error(e);}
 }
+
 window.saveCustomRequestQuote=async function(id){if(!(await userIsAdmin()))return;const price=Number(byId("crm-quote-"+id)?.value);if(!Number.isFinite(price)||price<=0){alert("Informe um orçamento unitário válido.");return;}try{await updateDoc(doc(db,"customRequests",id),{quotedPrice:roundMoney(price),status:"orcamento",updatedAt:serverTimestamp()});await loadCustomRequests();showToast("Orçamento salvo.");}catch(e){alert(firebaseMessage(e));}};
 window.updateCustomRequestStatus=async function(id,status){if(!(await userIsAdmin()))return;const allowed=["recebida","analise","orcamento","aprovada","recusada","concluida"];if(!allowed.includes(status))return;try{await updateDoc(doc(db,"customRequests",id),{status,updatedAt:serverTimestamp()});showToast("Etapa atualizada.");}catch(e){alert(firebaseMessage(e));}};
 window.deleteCustomRequest=async function(id){
@@ -6793,15 +6850,17 @@ window.approveCustomRequest=async function(id){
     const snap=await getDoc(ref);if(!snap.exists())throw new Error("Encomenda não encontrada.");
     const r=snap.data();if(!r.userId)throw new Error("Esta encomenda não está vinculada a uma conta.");
     if(r.convertedOrderId){showToast("Esta encomenda já virou pedido.");return;}
+    if(r.status!=="previsualizacao_aprovada"||!r.previewImageUrl)throw new Error("O cliente precisa aprovar a prévia antes de criar o pedido.");
     if(r.quotedPrice===null||r.quotedPrice===undefined)throw new Error("Defina o orçamento antes de aprovar.");
-    if(!confirm("Transformar esta encomenda em um pedido normal na conta do cliente?"))return;
-    const orderId=`PL-E-${Date.now().toString().slice(-8)}`;
-    const item={name:"Encomenda personalizada",description:r.description||"",price:Number(r.quotedPrice),qty:Number(r.quantity)||1,lineTotal:roundMoney(Number(r.quotedPrice)*(Number(r.quantity)||1)),color:r.color||null,notes:r.notes||"",imageUrl:(r.images||[])[0]||null,isCustom:true};
+    if(!confirm("Criar o pedido com a prévia que o cliente aprovou?"))return;
+    const orderId="PL-E-"+Date.now().toString().slice(-8);
+    const qty=Number(r.quantity)||1;
+    const item={name:"Encomenda personalizada",description:r.description||"",price:Number(r.quotedPrice),qty:qty,lineTotal:roundMoney(Number(r.quotedPrice)*qty),color:r.color||null,notes:r.notes||"",imageUrl:r.previewImageUrl,isCustom:true};
     const total=item.lineTotal;
     const orderRef=doc(collection(db,"orders"));
-    await setDoc(orderRef,{orderId,userId:r.userId,customer:{name:r.customerName||"Cliente",phone:r.customerPhone||"",email:r.customerEmail||""},items:[item],productIds:[],subtotal:total,discountAmount:0,amountBeforeShipping:total,shippingFee:0,total,shippingStatus:"free",paymentStatus:"pending_payment",paymentMethod:"A combinar",status:"novo",reviewed:false,origin:"encomenda_presencial",customRequestId:id,internalNotes:"Encomenda personalizada aprovada. "+(r.notes||""),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    await setDoc(orderRef,{orderId,userId:r.userId,customer:{name:r.customerName||"Cliente",phone:r.customerPhone||"",email:r.customerEmail||""},items:[item],productIds:[],subtotal:total,discountAmount:0,amountBeforeShipping:total,shippingFee:0,total:total,shippingStatus:"free",paymentStatus:"pending_payment",paymentMethod:"A combinar",status:"novo",reviewed:false,origin:"encomenda_presencial",customRequestId:id,customPreviewUrl:r.previewImageUrl,internalNotes:"Encomenda personalizada aprovada pelo cliente. "+(r.notes||""),createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
     await updateDoc(ref,{status:"aprovada",convertedOrderId:orderId,updatedAt:serverTimestamp()});
-    await loadCustomRequests();showToast("Encomenda aprovada e transformada em pedido!");
+    await loadCustomRequests();showToast("Pedido criado com a prévia aprovada pelo cliente!");
   }catch(e){alert(firebaseMessage(e));}
 };
 

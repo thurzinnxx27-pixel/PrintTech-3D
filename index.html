@@ -1512,7 +1512,7 @@ input::-webkit-strong-password-auto-fill-button {
 .packing-heading-icon{width:48px;height:48px;flex:0 0 48px;display:grid;place-items:center;border-radius:15px;background:var(--green-soft);font-size:23px}
 .packing-heading h3{margin:0 0 4px;font-size:20px}
 .packing-heading p{margin:0;color:var(--muted);font-size:13px;line-height:1.5}
-.packing-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.packing-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
 .packing-stat{padding:15px 17px;border:1px solid var(--border);border-radius:14px;background:var(--bg);box-shadow:var(--shadow-sm)}
 .packing-stat span{display:block;color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase}
 .packing-stat strong{display:block;margin-top:5px;font-size:25px;line-height:1.2;letter-spacing:-.5px}
@@ -1550,7 +1550,7 @@ input::-webkit-strong-password-auto-fill-button {
 @media(max-width:650px){
  .packing-header{align-items:flex-start;flex-direction:column}
  .packing-header>.btn{width:100%}
- .packing-stats{gap:7px}
+ .packing-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
  .packing-stat{padding:12px 10px}
  .packing-stat strong{font-size:21px}
  .packing-stat span{font-size:9px;letter-spacing:.03em}
@@ -2574,10 +2574,12 @@ input::-webkit-strong-password-auto-fill-button {
           <div class="packing-stat"><span>Pedidos aguardando</span><strong id="packing-stat-pending">0</strong></div>
           <div class="packing-stat"><span>Unidades conferidas</span><strong id="packing-stat-units">0 / 0</strong></div>
           <div class="packing-stat"><span>Embalagens concluídas</span><strong id="packing-stat-done">0</strong></div>
+          <div class="packing-stat"><span>Aguardando liberação</span><strong id="packing-stat-waiting">0</strong></div>
         </div>
         <div class="card" style="padding:15px">
           <div class="packing-filterbar" aria-label="Filtro de embalagens">
             <button type="button" class="packing-filter active" data-packing-tab="pending">Pendentes</button>
+            <button type="button" class="packing-filter" data-packing-tab="waiting">Aguardando liberação</button>
             <button type="button" class="packing-filter" data-packing-tab="history">Histórico</button>
           </div>
           <div id="packing-orders-list" class="packing-orders"><div class="packing-empty"><strong>Carregando pedidos...</strong>Buscando pedidos pagos em produção.</div></div>
@@ -5423,11 +5425,13 @@ function packingUpdateStats() {
   const eligible = packingOrders.filter(packingIsEligible);
   const pending = eligible.filter(order => !packingIsComplete(order));
   const history = packingOrders.filter(packingIsComplete);
+  const waiting = packingOrders.filter(order => !packingIsComplete(order) && !packingIsEligible(order));
   let total = 0, done = 0;
   eligible.forEach(order => { const count = packingCountUnits(order); total += count.total; done += count.done; });
   if (byId("packing-stat-pending")) byId("packing-stat-pending").textContent = String(pending.length);
   if (byId("packing-stat-units")) byId("packing-stat-units").textContent = done + " / " + total;
   if (byId("packing-stat-done")) byId("packing-stat-done").textContent = String(history.length);
+  if (byId("packing-stat-waiting")) byId("packing-stat-waiting").textContent = String(waiting.length);
 }
 function packingRenderOrder(order) {
   const count = packingCountUnits(order);
@@ -5458,17 +5462,53 @@ function packingRenderOrder(order) {
     : `<button type="button" class="btn btn-outline" disabled>Confira todas as unidades</button>`;
   return `<article class="packing-order"><div class="packing-order-top"><div><h4>Pedido ${esc(orderNumber)}</h4><div class="packing-details"><span>${esc(customer.name || "Cliente")}</span><span>${esc(customer.phone || "Sem telefone")}</span><span>${fulfillment}</span><span>${esc(date)}</span></div></div><span class="packing-pill">${count.done}/${count.total} unidades</span></div><div class="packing-progress"><span style="width:${percent}%"></span></div><div class="packing-items">${items || `<div class="packing-empty">Este pedido não possui itens.</div>`}</div><div class="packing-order-foot"><span class="muted" style="font-size:11px">A embalagem é registrada separadamente do andamento do pedido.</span><div class="packing-order-actions"><button type="button" class="btn btn-outline" data-packing-action="print-all" data-order-id="${esc(order.id)}">Imprimir todas as etiquetas</button>${completeButton}</div></div></article>`;
 }
+function packingRenderWaitingOrder(order) {
+  const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+  const number = String(order.orderId || order.id || "").trim();
+  const date = order.createdAt?.toDate ? order.createdAt.toDate().toLocaleString("pt-BR") : "";
+  const paymentPaid = order.paymentStatus === "paid";
+  const paymentText = paymentPaid
+    ? "Pagamento confirmado"
+    : order.paymentStatus === "awaiting_shipping_quote"
+      ? "Aguardando cotação do frete"
+      : "Aguardando confirmação do pagamento";
+  const statusText = STATUS[order.status]?.label || String(order.status || "Novo");
+  const nextStep = !paymentPaid
+    ? "Depois de confirmar o frete (quando necessário) e o Pix na aba Pedidos, este pedido poderá seguir para produção."
+    : "Na aba Pedidos, altere o status para Em produção. Depois disso, as etiquetas QR aparecerão automaticamente aqui.";
+  return `<article class="packing-order">
+    <div class="packing-order-top">
+      <div><h4>Pedido ${esc(number)}</h4>
+        <div class="packing-details"><span>${esc(customer.name || "Cliente")}</span><span>${esc(customer.phone || "Sem telefone")}</span><span>${esc(date)}</span></div>
+      </div>
+      <span class="packing-pill" style="background:#fff5e5;color:#956000">Aguardando liberação</span>
+    </div>
+    <div class="packing-details" style="margin:0 0 9px"><strong>${esc(paymentText)}</strong><span>·</span><span>${esc(statusText)}</span></div>
+    <p class="muted" style="font-size:12px;line-height:1.6;margin:0 0 13px">${nextStep}</p>
+    <button type="button" class="btn btn-outline btn-sm" data-packing-action="open-orders">Abrir Pedidos</button>
+  </article>`;
+}
 function renderPackingOrders() {
   packingUpdateStats();
   const target = byId("packing-orders-list");
   if (!target) return;
   const sorted = packingOrders.slice().sort((a, b) => (b.createdAt?.seconds || 0) - (a.createdAt?.seconds || 0));
-  const list = sorted.filter(order => packingActiveTab === "pending" ? packingIsEligible(order) && !packingIsComplete(order) : packingIsComplete(order));
+  let list = [];
+  if (packingActiveTab === "pending") list = sorted.filter(order => packingIsEligible(order) && !packingIsComplete(order));
+  else if (packingActiveTab === "waiting") list = sorted.filter(order => !packingIsComplete(order) && !packingIsEligible(order));
+  else list = sorted.filter(packingIsComplete);
+
   if (!list.length) {
-    target.innerHTML = `<div class="packing-empty"><strong>${packingActiveTab === "pending" ? "Tudo em dia!" : "Histórico vazio"}</strong>${packingActiveTab === "pending" ? "Não há pedidos pagos aguardando embalagem neste momento." : "Os pedidos concluídos na Central de Embalagem aparecerão aqui."}</div>`;
+    const message = packingActiveTab === "pending"
+      ? ["Nenhum pedido liberado para embalagem", "Os pedidos só recebem etiquetas depois da confirmação do pagamento e da alteração do status para Em produção."]
+      : packingActiveTab === "waiting"
+        ? ["Nenhum pedido aguardando liberação", "Todos os pedidos estão liberados ou já foram embalados."]
+        : ["Histórico vazio", "Os pedidos concluídos na Central de Embalagem aparecerão aqui."];
+    target.innerHTML = `<div class="packing-empty"><strong>${message[0]}</strong>${message[1]}</div>`;
     return;
   }
-  target.innerHTML = list.map(packingRenderOrder).join("");
+  target.innerHTML = list.map(order => packingActiveTab === "waiting" ? packingRenderWaitingOrder(order) : packingRenderOrder(order)).join("");
+  if (packingActiveTab !== "pending") return;
   if (window.QRCode) {
     target.querySelectorAll("[data-packing-qr]").forEach(node => {
       try { new QRCode(node, { text: node.dataset.packingQr, width: 72, height: 72, colorDark: "#123b2b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
@@ -5477,7 +5517,7 @@ function renderPackingOrders() {
   }
 }
 function packingSetTab(name) {
-  packingActiveTab = name === "history" ? "history" : "pending";
+  packingActiveTab = ["waiting", "history"].includes(name) ? name : "pending";
   document.querySelectorAll("[data-packing-tab]").forEach(button => button.classList.toggle("active", button.dataset.packingTab === packingActiveTab));
   renderPackingOrders();
 }
@@ -5486,7 +5526,7 @@ function startPackingOrders() {
   if (packingOrdersUnsubscribe) { renderPackingOrders(); return; }
   const target = byId("packing-orders-list");
   if (target) target.innerHTML = `<div class="packing-empty"><strong>Carregando pedidos...</strong>Atualizando a fila de embalagem.</div>`;
-  packingOrdersUnsubscribe = onSnapshot(query(collection(db, "orders"), where("paymentStatus", "==", "paid")), snapshot => {
+  packingOrdersUnsubscribe = onSnapshot(query(collection(db, "orders")), snapshot => {
     packingOrders = snapshot.docs.map(document => ({ id: document.id, ...document.data() }));
     renderPackingOrders();
   }, error => {
@@ -5595,6 +5635,7 @@ function bindPackingEvents() {
     if (action.dataset.packingAction === "print-one") packingPrintOne(action.dataset.orderId, Number(action.dataset.itemIndex), Number(action.dataset.unitIndex));
     if (action.dataset.packingAction === "print-all") packingPrintAll(action.dataset.orderId);
     if (action.dataset.packingAction === "complete") packingCompleteOrder(action.dataset.orderId);
+    if (action.dataset.packingAction === "open-orders") switchTab("orders");
   });
   panel.addEventListener("change", event => {
     const input = event.target.closest("[data-packing-unit]");

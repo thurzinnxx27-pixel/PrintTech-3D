@@ -153,6 +153,59 @@ input::-webkit-strong-password-auto-fill-button {
   block-size: 0 !important;
 }
 
+
+/* PRINTTECH — revisão de interação e layout móvel */
+html{-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+body{overflow-x:hidden;overscroll-behavior-x:none}
+button,a,input,select,textarea,summary{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(0,174,66,.25);outline-offset:2px}
+.pt-menu-panel{max-height:calc(100dvh - 86px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.pt-menu-panel a,.pt-menu-panel button{min-height:46px}
+@media(hover:none),(pointer:coarse){.primary:hover{transform:none}.pickup-day.available:hover,.pickup-slot:hover{transform:none}}
+@media(max-width:700px){
+ .topbar{height:auto;min-height:64px;padding:8px 12px;gap:8px}
+ .brand{flex:1 1 auto;min-width:0;max-width:calc(100% - 52px);gap:8px}
+ .mark{width:36px;height:36px;flex:0 0 36px}
+ .top-actions{flex:0 0 auto;gap:6px}
+ .top-actions .btn{min-height:44px;padding:8px 10px;font-size:11px;white-space:nowrap}
+ .top-actions a[href="../"]{display:none}
+ .pt-global-menu{flex:0 0 auto;z-index:20}
+ .pt-menu-trigger{width:44px;height:44px;min-height:44px}
+ .pt-menu-panel{width:min(320px,calc(100vw - 20px));right:0;top:calc(100% + 7px);padding:9px}
+ .pt-menu-panel a,.pt-menu-panel button{min-height:48px;padding:13px}
+ .wrap{padding:22px 12px 60px}
+ .login{width:100%;max-width:440px;padding:16px;margin:5vh auto}
+ .card{min-width:0}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .stat{min-width:0}
+ .stat strong{font-size:21px}
+ .tabs{gap:7px;padding:2px 1px 9px;scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+ .tab{min-height:46px;flex:0 0 auto;padding:11px 14px;scroll-snap-align:start}
+ .panel,.order,.request{min-width:0}
+ .order-body{grid-template-columns:minmax(0,1fr)}
+ .total{text-align:left}
+ .profile-grid{grid-template-columns:1fr}
+ .profile-grid .full{grid-column:auto}
+ .pickup-layout{grid-template-columns:minmax(0,1fr)}
+ .pickup-section-card{min-width:0;padding:12px}
+ .pickup-calendar-grid{grid-auto-rows:minmax(44px,auto)}
+ .pickup-day,.pickup-day-blank{min-height:44px}
+ .pickup-slots{grid-template-columns:repeat(2,minmax(0,1fr));max-height: min(42vh,310px);overscroll-behavior:contain}
+ .pickup-slot{min-height:46px}
+ .pickup-actions{display:grid;grid-template-columns:1fr}
+ .pickup-actions .btn{width:100%;min-height:46px}
+ .pickup-customer-qr{flex-wrap:wrap}
+}
+@media(max-width:380px){
+ .topbar{padding-left:9px;padding-right:9px}
+ .brand{font-size:13px}
+ .brand small{font-size:9px;letter-spacing:.8px}
+ .card{padding:14px}
+ .pickup-calendar{padding:0}
+ .pickup-weekdays,.pickup-calendar-grid{gap:3px}
+ .pickup-day,.pickup-day-blank{min-height:42px}
+}
+
 </style>
 
 <link rel="manifest" href="/PrintTech-3D/cliente/manifest.webmanifest">

@@ -263,15 +263,27 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import {getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut,sendPasswordResetEmail,updatePassword,reauthenticateWithCredential,EmailAuthProvider} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-import {getFirestore,collection,query,where,onSnapshot,doc,getDoc,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import {getFirestore,collection,query,where,onSnapshot,doc,getDoc,setDoc,addDoc,updateDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 const firebaseConfig={apiKey:"AIzaSyCYbtviQhNFA-h5REyIRNeoXr5LKGBzUKA",authDomain:"printlab-3d-15611.firebaseapp.com",projectId:"printlab-3d-15611",storageBucket:"printlab-3d-15611.firebasestorage.app",messagingSenderId:"54439366409",appId:"1:54439366409:web:4446f135e89365c3160dd8"};
 const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
 const money=n=>(Number(n)||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let orders=[],requests=[],unsubOrders=null,unsubRequests=null,currentUser=null,profileData={},loyaltyData={},pickupApiUrl="",pickupScheduleEnabled=false,pickupSchedule={enabled:false,days:[1,2,3,4,5,6],blockedDates:[]};
+let orders=[],requests=[],issues=[],unsubOrders=null,unsubRequests=null,unsubIssues=null,currentUser=null,profileData={},loyaltyData={},pickupApiUrl="",pickupScheduleEnabled=false,pickupSchedule={enabled:false,days:[1,2,3,4,5,6],blockedDates:[]};
 const pickupAvailabilityCache = new Map();
 const pickupAvailabilityRequests = new Map();
 $("whatsapp").href="https://wa.me/5541988896304?text="+encodeURIComponent("Olá! Preciso de ajuda com uma encomenda da PrintTech 3D.");
+const CLIENT_CLOUDINARY_NAME="saemfnk0";
+const CLIENT_CLOUDINARY_PRESET="Impressão 3D";
+async function uploadClientImage(file){
+ if(!file||!file.type.startsWith("image/"))throw new Error("Escolha uma imagem válida.");
+ if(file.size>5*1024*1024)throw new Error("Cada foto deve ter até 5 MB.");
+ const body=new FormData();body.append("file",file);body.append("upload_preset",CLIENT_CLOUDINARY_PRESET);
+ const response=await fetch("https://api.cloudinary.com/v1_1/"+CLIENT_CLOUDINARY_NAME+"/image/upload",{method:"POST",body});
+ const data=await response.json();
+ if(!response.ok||!data.secure_url)throw new Error(data.error?.message||"Falha ao enviar a imagem.");
+ return data.secure_url;
+}
+
 function dateOf(v){try{return v?.toDate?v.toDate().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):v?new Date(v).toLocaleString("pt-BR"):"—"}catch{return "—"}}
 function statusInfo(s){return ({novo:["Pedido recebido","green"],producao:["Em produção","orange"],pronto_retirada:["Pronto para retirada","green"],concluido_retirada:["Retirado","green"],enviado:["Enviado","blue"],concluido:["Entregue",""]})[s]||["Pedido recebido","green"]}
 function timeline(status){
@@ -487,17 +499,41 @@ function renderOrders(){
   const rows=(o.items||[]).map(it=>'<div class="order-item"><span>'+esc(it.name||"Item")+' · '+(Number(it.qty??it.quantity)||1)+' un.'+(it.color?" · "+esc(it.color):"")+'</span><strong>'+money(it.lineTotal??(Number(it.price??it.unitPrice)||0)*(Number(it.qty??it.quantity)||1))+'</strong></div>').join("");
   const paid=o.paymentStatus==="paid";
   const fulfillmentLabel=o.fulfillmentMethod==="pickup"?"Retirada no local":o.fulfillmentMethod==="local_delivery"?"Entrega em Curitiba":"";
-  return '<article class="order"><div class="order-head"><div><h3>Pedido '+esc(o.orderId||o.id)+'</h3><div class="muted">Realizado em '+dateOf(o.createdAt)+(o.origin==="presencial"||o.origin==="encomenda_presencial"?" · Atendimento presencial":"")+'</div></div><span class="tag '+cls+'">'+label+'</span></div>'+(fulfillmentLabel?'<p class="muted" style="margin-top:10px">Recebimento: '+fulfillmentLabel+'</p>':"")+timeline(displayStatus)+'<div class="order-body"><div class="items">'+(rows||'<span class="muted">Itens não informados.</span>')+'</div><div><div class="total">'+total+'</div><div class="muted" style="text-align:right;margin-top:5px">'+(paid?"Pagamento confirmado":o.paymentStatus==="pending_payment"?"Aguardando pagamento":"Pagamento: "+esc(o.paymentStatus||"A combinar"))+'</div></div></div>'+(o.paymentMethod?'<p class="muted" style="margin-top:10px">Forma de pagamento: '+esc(o.paymentMethod)+'</p>':"")+(o.shippingStatus?'<p class="muted">Frete: '+esc(o.shippingStatus==="quoted"?"Cotado":o.shippingStatus==="free"?"Sem frete":"Em atualização")+'</p>':"")+renderPickupPanel(o)+'</article>';
+  const photo=/^https:\/\/res\.cloudinary\.com\//i.test(o.finishedPhotoUrl||"")?'<div style="margin-top:14px"><strong style="font-size:13px">📸 Foto da sua peça pronta</strong><a href="'+esc(o.finishedPhotoUrl)+'" target="_blank" rel="noopener"><img src="'+esc(o.finishedPhotoUrl)+'" alt="Foto do produto pronto" style="display:block;width:100%;max-width:340px;max-height:250px;object-fit:contain;border:1px solid var(--border);border-radius:12px;margin-top:8px"></a><small class="muted">Foto enviada pela PrintTech 3D antes da embalagem.</small></div>':"";
+  const issueHistory=issues.filter(x=>x.orderId===o.id).map(x=>{
+   const state=x.status==="resolved"?"Resolvido":x.status==="in_progress"?"Em atendimento":"Recebido";
+   const imgs=(x.imageUrls||[]).filter(u=>/^https:\/\/res\.cloudinary\.com\//i.test(u)).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Foto do relato" style="width:62px;height:62px;object-fit:cover;border-radius:8px;margin:4px 4px 0 0"></a>').join("");
+   return '<div class="notice" style="margin-top:9px"><strong>Relato: '+state+'</strong><p>'+esc(x.message||"")+'</p>'+(x.adminResponse?'<p><strong>Resposta da PrintTech 3D:</strong> '+esc(x.adminResponse)+'</p>':"")+imgs+'</div>';
+  }).join("");
+  const issueForm='<details style="margin-top:15px"><summary style="cursor:pointer;font-weight:700;color:var(--green-dark);font-size:13px">⚠️ Relatar um problema com este pedido</summary><form class="client-issue-form" data-order-id="'+esc(o.id)+'" style="display:grid;gap:10px;margin-top:12px"><label class="field"><span>Tipo de problema</span><select name="type" required><option value="product">Problema com o produto</option><option value="delivery">Entrega ou retirada</option><option value="other">Outro assunto</option></select></label><label class="field"><span>Descreva o que aconteceu</span><textarea name="message" required minlength="5" maxlength="2000" rows="3" style="width:100%;border:1px solid var(--border);border-radius:12px;padding:12px;font:inherit" placeholder="Conte como posso ajudar."></textarea></label><label class="field"><span>Fotos (opcional, até 3)</span><input type="file" name="images" accept="image/*" multiple></label><button class="btn outline" type="submit">Enviar relato</button></form>'+issueHistory+'</details>';
+  return '<article class="order"><div class="order-head"><div><h3>Pedido '+esc(o.orderId||o.id)+'</h3><div class="muted">Realizado em '+dateOf(o.createdAt)+(o.origin==="presencial"||o.origin==="encomenda_presencial"?" · Atendimento presencial":"")+'</div></div><span class="tag '+cls+'">'+label+'</span></div>'+(fulfillmentLabel?'<p class="muted" style="margin-top:10px">Recebimento: '+fulfillmentLabel+'</p>':"")+timeline(displayStatus)+'<div class="order-body"><div class="items">'+(rows||'<span class="muted">Itens não informados.</span>')+'</div><div><div class="total">'+total+'</div><div class="muted" style="text-align:right;margin-top:5px">'+(paid?"Pagamento confirmado":o.paymentStatus==="pending_payment"?"Aguardando pagamento":"Pagamento: "+esc(o.paymentStatus||"A combinar"))+'</div></div></div>'+(o.paymentMethod?'<p class="muted" style="margin-top:10px">Forma de pagamento: '+esc(o.paymentMethod)+'</p>':"")+(o.shippingStatus?'<p class="muted">Frete: '+esc(o.shippingStatus==="quoted"?"Cotado":o.shippingStatus==="free"?"Sem frete":"Em atualização")+'</p>':"")+renderPickupPanel(o)+photo+issueForm+'</article>';
  }).join("");
+ $("ordersList").querySelectorAll(".client-issue-form").forEach(form=>form.addEventListener("submit",submitClientIssue));
  sorted.forEach(order=>{
   const appointment=order.pickupAppointment||{};
   if(order.status==="pronto_retirada"&&appointment.status==="confirmada"&&appointment.qrToken&&appointment.pickupCode){renderCustomerPickupQr(order);}
-  if(order.status==="pronto_retirada"&&["pendente_confirmacao","confirmada","agendada"].includes(String(appointment.status||""))&&appointment.date&&pickupApiUrl&&pickupScheduleEnabled){
-   loadPickupSlots(order.id,String(appointment.date),String(appointment.time||""),false);
-  }
+  if(order.status==="pronto_retirada"&&["pendente_confirmacao","confirmada","agendada"].includes(String(appointment.status||""))&&appointment.date&&pickupApiUrl&&pickupScheduleEnabled){loadPickupSlots(order.id,String(appointment.date),String(appointment.time||""),false);}
  });
  renderReceipts();renderNotifications();
 }
+async function submitClientIssue(event){
+ event.preventDefault();
+ const form=event.currentTarget,orderId=form.dataset.orderId;
+ const order=orders.find(x=>x.id===orderId);
+ if(!currentUser||!order){alert("Entre novamente na sua conta para enviar o relato.");return}
+ const button=form.querySelector('button[type="submit"]'),message=String(form.elements.message.value||"").trim(),files=Array.from(form.elements.images.files||[]);
+ if(message.length<5){alert("Descreva o problema com pelo menos 5 caracteres.");return}
+ if(files.length>3){alert("Envie no máximo 3 fotos.");return}
+ button.disabled=true;button.textContent="Enviando...";
+ try{
+  const imageUrls=[];
+  for(const file of files)imageUrls.push(await uploadClientImage(file));
+  await addDoc(collection(db,"orderIssues"),{orderId:order.id,orderNumber:String(order.orderId||order.id),userId:currentUser.uid,customerName:String(order.customer?.name||profileData.name||"Cliente").slice(0,100),type:String(form.elements.type.value||"other"),message:message,imageUrls:imageUrls,status:"open",createdAt:serverTimestamp()});
+  form.reset();alert("Relato enviado. Ele ficará registrado neste pedido.");
+ }catch(error){alert("Não foi possível enviar o relato: "+(error.message||"Erro inesperado."))}
+ finally{button.disabled=false;button.textContent="Enviar relato"}
+}
+
 function renderReceipts(){
  const rows=orders.filter(o=>o.receiptUrl||o.receiptURL||o.paymentProofUrl||o.proofUrl||o.paymentStatus||o.paymentMethod);
  if(!rows.length){$("receiptsList").innerHTML='<div class="empty">Ainda não há registros de pagamento nos seus pedidos.</div>';return}
@@ -534,11 +570,12 @@ function renderRequests(){
  const labels={recebida:"Recebida",analise:"Em análise",orcamento:"Orçamento enviado",aprovada:"Aprovada · pedido criado",recusada:"Cancelada",concluida:"Concluída"};
  $("requestsList").innerHTML=[...requests].sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0)).map(r=>'<article class="request"><div class="order-head"><h3>Encomenda personalizada</h3><span class="tag '+(r.status==="aprovada"||r.status==="concluida"?"green":"")+'">'+esc(labels[r.status]||"Recebida")+'</span></div><p>'+esc(r.description||"Sem descrição")+'</p><p>'+Math.max(1,Number(r.quantity)||1)+' unidade(s)'+(r.color?" · Cor: "+esc(r.color):"")+(r.measures?" · Medidas: "+esc(r.measures):"")+'</p>'+(r.quotedPrice!==null&&r.quotedPrice!==undefined?'<strong>'+money(r.quotedPrice)+'</strong>':'<span class="muted">Orçamento em análise</span>')+(r.convertedOrderId?'<p>Pedido gerado: <strong>'+esc(r.convertedOrderId)+'</strong> — acompanhe na aba Meus pedidos.</p>':"")+'<div class="request-images">'+(r.images||[]).filter(u=>/^https:\/\//i.test(u)).map(u=>'<a href="'+esc(u)+'" target="_blank" rel="noopener"><img src="'+esc(u)+'" alt="Imagem de referência"></a>').join("")+'</div></article>').join("");
 }
-function stopListeners(){if(unsubOrders){unsubOrders();unsubOrders=null}if(unsubRequests){unsubRequests();unsubRequests=null}orders=[];requests=[]}
+function stopListeners(){if(unsubOrders){unsubOrders();unsubOrders=null}if(unsubRequests){unsubRequests();unsubRequests=null}if(unsubIssues){unsubIssues();unsubIssues=null}orders=[];requests=[];issues=[]}
 function startListeners(user){
  stopListeners();
  unsubOrders=onSnapshot(query(collection(db,"orders"),where("userId","==",user.uid)),snap=>{orders=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders()},err=>{$("ordersList").innerHTML='<div class="empty">Não foi possível carregar seus pedidos. Verifique sua conexão e tente novamente.</div>';console.error(err)});
  unsubRequests=onSnapshot(query(collection(db,"customRequests"),where("userId","==",user.uid)),snap=>{requests=snap.docs.map(d=>({id:d.id,...d.data()}));renderRequests();renderNotifications()},err=>{$("requestsList").innerHTML='<div class="empty">Não foi possível carregar suas encomendas.</div>';console.error(err)});
+ unsubIssues=onSnapshot(query(collection(db,"orderIssues"),where("userId","==",user.uid)),snap=>{issues=snap.docs.map(d=>({id:d.id,...d.data()}));renderOrders()},err=>console.error("Não foi possível carregar os relatos dos pedidos:",err));
 }
 function showUser(user){
  $("loginScreen").classList.add("hidden");$("appScreen").classList.remove("hidden");$("logout").classList.remove("hidden");

@@ -1626,6 +1626,7 @@ button,a,[role="button"],input,select,textarea,summary{touch-action:manipulation
 button,input,select,textarea{font-family:inherit}
 button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(0,174,66,.28);outline-offset:2px}
 .pl-ai-launch{z-index:89!important}
+.pl-cart-feedback,.toast{pointer-events:none}
 .pl-ai-invite{z-index:88!important}
 .pt-menu-mobile-only{display:none!important}
 
@@ -1646,9 +1647,9 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
   .brand-mark{width:34px!important;height:34px!important;flex:0 0 34px!important}
   .nav{display:flex!important;align-items:center;gap:0!important;flex:0 0 auto;min-width:0;width:auto}
   .nav>*:not(.cart-btn){display:none!important}
-  .nav>.cart-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:8px 11px!important;margin:0!important;font-size:13px!important}
+  .nav>.cart-btn{display:inline-flex!important;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 11px!important;margin:0!important;font-size:13px!important}
   .pt-global-menu{z-index:501!important;position:relative;flex:0 0 auto!important}
-  .pt-menu-trigger{width:42px!important;height:42px!important;min-height:42px!important;border-radius:12px!important}
+  .pt-menu-trigger{width:44px!important;height:44px!important;min-height:44px!important;border-radius:12px!important}
   .pt-menu-panel{
     top:calc(100% + 8px)!important;right:0!important;
     width:min(320px,calc(100vw - 24px))!important;
@@ -1678,6 +1679,7 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
   .admin-head{align-items:stretch!important;flex-direction:column!important;gap:10px}
   .admin-head>.btn{width:100%}
   #view-account,#view-admin{padding-bottom:96px}
+  .pl-footer{padding-bottom:calc(120px + env(safe-area-inset-bottom))}
   .pl-ai-launch{
     right:12px!important;bottom:calc(82px + env(safe-area-inset-bottom))!important;
     max-width:calc(100vw - 24px)

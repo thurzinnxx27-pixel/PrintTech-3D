@@ -4037,6 +4037,20 @@ window.decideCustomRequestPreview=async function(id,decision){
   }catch(error){alert("Não foi possível registrar sua decisão: "+firebaseMessage(error));}
 };
 
+window.uploadOrderFinishedPhoto=async function(id,event){
+  if(!(await userIsAdmin()))return;
+  const input=event.currentTarget,file=input.files&&input.files[0];if(!file)return;
+  try{
+    if(!file.type.startsWith("image/"))throw new Error("Escolha uma imagem válida.");
+    if(file.size>CONFIG.maxImageBytes)throw new Error("A foto deve ter até 5 MB.");
+    input.disabled=true;
+    const url=await uploadCloudinaryImage(file,CONFIG.maxImageBytes);
+    await updateDoc(doc(db,"orders",id),{finishedPhotoUrl:url,finishedPhotoUploadedAt:serverTimestamp(),updatedAt:serverTimestamp()});
+    showToast("Foto do produto pronto enviada para a área do cliente.");
+  }catch(error){alert("Não foi possível enviar a foto: "+firebaseMessage(error));}
+  finally{input.disabled=false;input.value="";}
+};
+
 window.handleAvatarUpload = async function (event) {
   const file = event.target.files?.[0];
   if (!file || !currentUser) return;
@@ -5383,34 +5397,95 @@ function orderTimelineHTML(order) {
   ];
   return `<div class="order-timeline" aria-label="Andamento do pedido">${steps.map(step => `<div class="timeline-step ${step.done ? "done" : ""} ${step.current ? "current" : ""}"><span class="timeline-dot">${step.mark}</span><span>${step.label}</span></div>`).join("")}</div>`;
 }
-function renderClientOrders() {
-  const list = byId("client-orders-list");
-  if (!myOrders.length) { list.innerHTML = '<div class="empty">Você ainda não fez nenhum pedido.</div>'; return; }
-  const customerStatuses = {
-    novo: { label: "Pedido recebido", color: "#E6F9EE", text: "#007A2F" },
-    producao: { label: "Em produção", color: "#FFF4E0", text: "#A85D00" },
-    enviado: { label: "Enviado", color: "#E7F0FF", text: "#1D4ED8" },
-    concluido: { label: "Entregue", color: "#F0F2F5", text: "#525B69" }
-  };
-  list.innerHTML = myOrders.map(order => {
-    const status = customerStatuses[order.status] || customerStatuses.novo;
-    const date = order.createdAt?.toDate ? order.createdAt.toDate().toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
-    const shippingPending = order.shippingFee === null || order.shippingFee === undefined;
-    const total = shippingPending ? `${fmt(order.amountBeforeShipping ?? order.total)} + frete a confirmar` : fmt(order.total);
-    const reviewButton = order.status === "concluido"
-      ? `<button class="btn btn-outline btn-sm" style="margin-top:12px;border-color:#F59E0B;color:#B45309" data-review-id="${esc(order.id)}" data-review-number="${esc(order.orderId || order.id)}">${order.reviewed ? "✏️ Editar avaliação" : "⭐ Avaliar pedido"}</button>`
-      : "";
-    const express = order.isExpress ? '<span class="badge badge-express" style="margin-left:8px">⚡ EXPRESSO</span>' : "";
-    const pixPanel = !shippingPending && order.paymentStatus !== "paid"
-      ? `<div style="margin-top:14px;padding:14px;background:var(--green-soft);border:1px solid var(--green);border-radius:12px;text-align:left;max-width:320px"><strong style="display:block;color:var(--green-dark);margin-bottom:6px">💚 Pronto para pagar via Pix</strong><div style="font-size:12px;margin-bottom:8px">Chave Pix: <strong>${esc(CONFIG.pixKey)}</strong></div><div style="font-size:13px;margin-bottom:10px">Valor: <strong>${fmt(order.total)}</strong></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-copy-order-pix-key>Copiar chave Pix</button><button class="btn btn-outline btn-sm" data-copy-order-pix-total="${Number(order.total).toFixed(2)}">Copiar valor</button></div><p style="font-size:11px;margin:9px 0 0;color:var(--text-muted)">Depois do pagamento, envie o comprovante pelo WhatsApp para a loja.</p></div>`
-      : order.paymentStatus === "paid" ? '<div style="margin-top:12px;color:var(--green-dark);font-size:12px;font-weight:700">✓ Pagamento confirmado</div>' : "";
-    return `<div class="client-order"><div class="client-order-info"><h4>Pedido ${esc(order.orderId || order.id)} ${express}</h4><p>Realizado em ${date}</p><div class="status-line"><span class="status-dot" style="background:${status.text}"></span><span class="badge" style="background:${status.color};color:${status.text}">${status.label}</span></div><div class="pl-order-heading">Acompanhamento do pedido</div>${orderTimelineHTML(order)}${reviewButton}</div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end"><strong style="display:block;font-size:16px;margin-bottom:8px">${total}</strong><button class="btn-buy-again" data-buy-again-id="${esc(order.id)}">Comprar novamente</button>${pixPanel}</div></div>`;
-  }).join("");
-  list.querySelectorAll("[data-review-id]").forEach(button => button.addEventListener("click", () => openReviewModal(button.dataset.reviewId, button.dataset.reviewNumber)));
-  list.querySelectorAll("[data-buy-again-id]").forEach(button => button.addEventListener("click", () => window.buyAgain(button.dataset.buyAgainId)));
-  list.querySelectorAll("[data-copy-order-pix-key]").forEach(button => button.addEventListener("click", () => copyText(CONFIG.pixKey, "Chave Pix copiada.")));
-  list.querySelectorAll("[data-copy-order-pix-total]").forEach(button => button.addEventListener("click", () => copyText(button.dataset.copyOrderPixTotal, "Valor copiado.")));
+async function submitOrderIssue(event){
+  event.preventDefault();
+  if(!currentUser){showToast("Entre na sua conta para enviar um relato.");return;}
+  const form=event.currentTarget,orderId=form.dataset.issueOrder;
+  const order=myOrders.find(item=>item.id===orderId);
+  if(!order||order.userId!==currentUser.uid){showToast("Pedido não encontrado na sua conta.");return;}
+  const button=form.querySelector('button[type="submit"]');
+  const message=String(form.elements.message.value||"").trim();
+  const files=Array.from(form.elements.images.files||[]);
+  if(message.length<5){alert("Descreva o problema com pelo menos 5 caracteres.");return;}
+  if(files.length>3){alert("Envie no máximo 3 fotos.");return;}
+  button.disabled=true;button.textContent="Enviando relato...";
+  try{
+    const imageUrls=[];
+    for(const file of files){
+      if(!file.type.startsWith("image/"))throw new Error("Selecione somente arquivos de imagem.");
+      if(file.size>CONFIG.maxImageBytes)throw new Error("Cada foto deve ter até 5 MB.");
+      imageUrls.push(await uploadCloudinaryImage(file,CONFIG.maxImageBytes));
+    }
+    await addDoc(collection(db,"orderIssues"),{
+      orderId:order.id,orderNumber:String(order.orderId||order.id),userId:currentUser.uid,
+      customerName:String(order.customer?.name||currentUserProfile?.name||"Cliente").slice(0,100),
+      type:String(form.elements.type.value||"other"),message:message,imageUrls:imageUrls,status:"open",createdAt:serverTimestamp()
+    });
+    form.reset();showToast("Relato enviado. Ele ficará registrado neste pedido.");
+  }catch(error){alert("Não foi possível enviar o relato: "+firebaseMessage(error));}
+  finally{button.disabled=false;button.textContent="Enviar relato";}
 }
+function renderAdminOrderIssues(order){
+  const issues=adminOrderIssues.filter(issue=>issue.orderId===order.id);
+  if(!issues.length)return "";
+  return '<section class="crm-item" style="margin:12px 0"><strong>⚠️ Relatos do cliente ('+issues.length+')</strong>'+issues.map(issue=>{
+    const label=issue.status==="resolved"?"Resolvido":issue.status==="in_progress"?"Em atendimento":"Novo";
+    const images=(issue.imageUrls||[]).map(url=>safeImageURL(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt="Foto enviada pelo cliente" style="width:70px;height:70px;object-fit:cover;border-radius:8px;margin:5px 5px 0 0"></a>':"").join("");
+    const typeLabel=issue.type==="product"?"Produto":issue.type==="delivery"?"Entrega / retirada":"Outro";
+    return '<div style="border-top:1px solid var(--border);margin-top:10px;padding-top:10px"><div class="crm-muted">'+typeLabel+' · '+label+'</div><p style="margin:6px 0">'+esc(issue.message||"")+'</p>'+images+(issue.adminResponse?'<p class="crm-muted"><strong>Resposta enviada:</strong> '+esc(issue.adminResponse)+'</p>':"")+'<div class="crm-actions" style="margin-top:8px"><select aria-label="Situação do relato" onchange="setOrderIssueStatus(\''+esc(issue.id)+'\',this.value)"><option value="open" '+(issue.status==="open"?"selected":"")+'>Novo</option><option value="in_progress" '+(issue.status==="in_progress"?"selected":"")+'>Em atendimento</option><option value="resolved" '+(issue.status==="resolved"?"selected":"")+'>Resolvido</option></select><button type="button" class="btn btn-outline btn-sm" onclick="replyOrderIssue(\''+esc(issue.id)+'\')">Responder</button></div></div>';
+  }).join("")+'</section>';
+}
+window.setOrderIssueStatus=async function(id,status){
+  if(!["open","in_progress","resolved"].includes(status)||!(await userIsAdmin()))return;
+  try{await updateDoc(doc(db,"orderIssues",id),{status:status,updatedAt:serverTimestamp()});showToast("Situação do relato atualizada.");}
+  catch(error){alert("Não foi possível atualizar o relato: "+firebaseMessage(error));}
+};
+window.replyOrderIssue=async function(id){
+  if(!(await userIsAdmin()))return;
+  const issue=adminOrderIssues.find(item=>item.id===id);if(!issue)return;
+  const response=prompt("Escreva uma resposta para o cliente:",issue.adminResponse||"");
+  if(response===null)return;
+  if(response.trim().length>1500){alert("A resposta deve ter no máximo 1.500 caracteres.");return;}
+  try{await updateDoc(doc(db,"orderIssues",id),{adminResponse:response.trim(),status:"in_progress",updatedAt:serverTimestamp()});showToast("Resposta registrada no relato.");}
+  catch(error){alert("Não foi possível responder: "+firebaseMessage(error));}
+}
+
+function renderClientOrders(){
+  const list=byId("client-orders-list");
+  if(!list)return;
+  if(!myOrders.length){list.innerHTML='<div class="empty">Você ainda não fez nenhum pedido.</div>';return;}
+  const customerStatuses={
+    novo:{label:"Pedido recebido",color:"#E6F9EE",text:"#007A2F"},
+    producao:{label:"Em produção",color:"#FFF4E0",text:"#A85D00"},
+    enviado:{label:"Enviado",color:"#E7F0FF",text:"#1D4ED8"},
+    concluido:{label:"Entregue",color:"#F0F2F5",text:"#525B69"}
+  };
+  list.innerHTML=myOrders.map(order=>{
+    const status=customerStatuses[order.status]||customerStatuses.novo;
+    const date=order.createdAt?.toDate?order.createdAt.toDate().toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"}):"—";
+    const shippingPending=order.shippingFee===null||order.shippingFee===undefined;
+    const total=shippingPending?(fmt(order.amountBeforeShipping??order.total)+" + frete a confirmar"):fmt(order.total);
+    const reviewButton=order.status==="concluido"?'<button class="btn btn-outline btn-sm" style="margin-top:12px;border-color:#F59E0B;color:#B45309" data-review-id="'+esc(order.id)+'" data-review-number="'+esc(order.orderId||order.id)+'">'+(order.reviewed?"✏️ Editar avaliação":"⭐ Avaliar pedido")+'</button>':"";
+    const express=order.isExpress?'<span class="badge badge-express" style="margin-left:8px">⚡ EXPRESSO</span>':"";
+    const pixPanel=!shippingPending&&order.paymentStatus!=="paid"
+      ?'<div style="margin-top:14px;padding:14px;background:var(--green-soft);border:1px solid var(--green);border-radius:12px;text-align:left;max-width:320px"><strong style="display:block;color:var(--green-dark);margin-bottom:6px">💚 Pronto para pagar via Pix</strong><div style="font-size:12px;margin-bottom:8px">Chave Pix: <strong>'+esc(CONFIG.pixKey)+'</strong></div><div style="font-size:13px;margin-bottom:10px">Valor: <strong>'+fmt(order.total)+'</strong></div><div style="display:flex;gap:7px;flex-wrap:wrap"><button class="btn btn-outline btn-sm" data-copy-order-pix-key>Copiar chave Pix</button><button class="btn btn-outline btn-sm" data-copy-order-pix-total="'+Number(order.total).toFixed(2)+'">Copiar valor</button></div><p style="font-size:11px;margin:9px 0 0;color:var(--text-muted)">Depois do pagamento, envie o comprovante pelo WhatsApp para a loja.</p></div>'
+      :order.paymentStatus==="paid"?'<div style="margin-top:12px;color:var(--green-dark);font-size:12px;font-weight:700">✓ Pagamento confirmado</div>':"";
+    const finishedPhoto=safeImageURL(order.finishedPhotoUrl)?'<div style="margin-top:14px;text-align:left"><strong style="font-size:13px">📸 Foto da sua peça pronta</strong><a href="'+esc(order.finishedPhotoUrl)+'" target="_blank" rel="noopener"><img src="'+esc(order.finishedPhotoUrl)+'" alt="Foto do produto pronto" style="display:block;width:100%;max-width:340px;max-height:260px;object-fit:contain;border-radius:12px;margin-top:8px;border:1px solid var(--border)"></a><small class="muted">Foto enviada pela PrintTech 3D antes da embalagem.</small></div>':"";
+    const issueHistory=myOrderIssues.filter(issue=>issue.orderId===order.id).map(issue=>{
+      const issueStatus=issue.status==="resolved"?"Resolvido":issue.status==="in_progress"?"Em atendimento":"Recebido";
+      const imgs=(issue.imageUrls||[]).map(url=>safeImageURL(url)?'<a href="'+esc(url)+'" target="_blank" rel="noopener"><img src="'+esc(url)+'" alt="Imagem enviada no relato" style="width:64px;height:64px;object-fit:cover;border-radius:8px;margin:4px 4px 0 0"></a>':"").join("");
+      return '<div class="crm-item" style="margin-top:8px"><strong>Relato: '+issueStatus+'</strong><p style="margin:6px 0">'+esc(issue.message||"")+'</p>'+(issue.adminResponse?'<p class="crm-muted"><strong>Resposta da PrintTech 3D:</strong> '+esc(issue.adminResponse)+'</p>':"")+imgs+'</div>';
+    }).join("");
+    const issueForm='<details style="margin-top:14px;text-align:left"><summary style="cursor:pointer;font-weight:700;color:var(--primary)">⚠️ Relatar um problema com este pedido</summary><form class="order-issue-form" data-issue-order="'+esc(order.id)+'" style="display:grid;gap:9px;margin-top:12px"><label class="field"><span>Tipo de problema</span><select name="type" required><option value="product">Problema com o produto</option><option value="delivery">Problema com entrega ou retirada</option><option value="other">Outro assunto</option></select></label><label class="field"><span>Conte o que aconteceu</span><textarea name="message" required minlength="5" maxlength="2000" rows="3" placeholder="Descreva o problema para que eu possa ajudar."></textarea></label><label class="field"><span>Fotos (opcional, até 3)</span><input type="file" name="images" accept="image/*" multiple></label><button class="btn btn-outline btn-sm" type="submit">Enviar relato</button></form>'+issueHistory+'</details>';
+    return '<div class="client-order"><div class="client-order-info"><h4>Pedido '+esc(order.orderId||order.id)+' '+express+'</h4><p>Realizado em '+date+'</p><div class="status-line"><span class="status-dot" style="background:'+status.text+'"></span><span class="badge" style="background:'+status.color+';color:'+status.text+'">'+status.label+'</span></div><div class="pl-order-heading">Acompanhamento do pedido</div>'+orderTimelineHTML(order)+finishedPhoto+reviewButton+issueForm+'</div><div style="text-align:right;display:flex;flex-direction:column;align-items:flex-end"><strong style="display:block;font-size:16px;margin-bottom:8px">'+total+'</strong><button class="btn-buy-again" data-buy-again-id="'+esc(order.id)+'">Comprar novamente</button>'+pixPanel+'</div></div>';
+  }).join("");
+  list.querySelectorAll("[data-review-id]").forEach(button=>button.addEventListener("click",()=>openReviewModal(button.dataset.reviewId,button.dataset.reviewNumber)));
+  list.querySelectorAll("[data-buy-again-id]").forEach(button=>button.addEventListener("click",()=>window.buyAgain(button.dataset.buyAgainId)));
+  list.querySelectorAll("[data-copy-order-pix-key]").forEach(button=>button.addEventListener("click",()=>copyText(CONFIG.pixKey,"Chave Pix copiada.")));
+  list.querySelectorAll("[data-copy-order-pix-total]").forEach(button=>button.addEventListener("click",()=>copyText(button.dataset.copyOrderPixTotal,"Valor copiado.")));
+  list.querySelectorAll(".order-issue-form").forEach(form=>form.addEventListener("submit",submitOrderIssue));
+}
+
 window.buyAgain = function (id) {
   const order = myOrders.find(item => item.id === id);
   if (!order) return;
@@ -6482,7 +6557,7 @@ function renderAdminOrders() {
       ? `<button class="btn btn-outline btn-sm" onclick="confirmPayment('${esc(order.id)}')">Confirmar Pix</button>` : "";
     return `<article class="order-card"><div class="order-top"><div><span class="order-id">${esc(order.orderId || order.id)}${order.origin === "presencial" ? " · VENDA PRESENCIAL" : ""}</span><span class="order-date">${date}</span></div><span class="badge ${status.cls}">${status.label}</span></div>
       <div class="order-customer"><strong>${esc(customer.name || "Cliente")}</strong> · ${esc(customer.phone || "Sem telefone")}<div class="muted" style="margin-top:4px;font-size:13px;color:var(--text)">Recebimento: ${esc(fulfillmentLabel || "Não informado")}</div>${order.fulfillmentMethod === "local_delivery" ? `<div class="muted" style="margin-top:4px;font-size:13px;color:var(--text)">Endereço de entrega: ${esc(address || "Não informado")}</div>` : ""}${shippingLabel ? `<div class="muted" style="margin-top:4px;font-size:12px">Frete: ${esc(shippingLabel)}${shippingTimeLabel}</div>` : ""}<div class="muted" style="margin-top:4px;font-size:12px">${paymentLabel}</div></div>
-      <ul class="order-items">${itemHTML}</ul><div class="order-foot"><div><strong>Total: ${totalLabel}</strong><div style="margin-top:6px">${shippingButton}</div></div>
+      <ul class="order-items">${itemHTML}</ul><div class="admin-order-photo" style="margin:12px 0;padding:12px;border:1px solid var(--border);border-radius:12px"><strong style="display:block;margin-bottom:8px">📸 Foto do produto pronto</strong>${safeImageURL(order.finishedPhotoUrl)?'<a href="'+esc(order.finishedPhotoUrl)+'" target="_blank" rel="noopener"><img src="'+esc(order.finishedPhotoUrl)+'" alt="Foto do produto pronto" style="display:block;width:100%;max-width:260px;max-height:190px;object-fit:contain;border-radius:9px;margin-bottom:8px"></a>':'<span class="muted" style="font-size:12px">Nenhuma foto enviada ainda.</span>'}<label class="field" style="margin:8px 0 0"><span>${order.finishedPhotoUrl?'Trocar foto':'Adicionar foto para o cliente'}</span><input type="file" accept="image/*" onchange="uploadOrderFinishedPhoto(\'${esc(order.id)}\',event)"></label><small class="muted">Imagem de até 5 MB.</small></div>${renderAdminOrderIssues(order)}<div class="order-foot"><div><strong>Total: ${totalLabel}</strong><div style="margin-top:6px">${shippingButton}</div></div>
       <div class="order-actions"><select aria-label="Status do pedido" onchange="setOrderStatus('${esc(order.id)}', this.value)">${Object.entries(STATUS).map(([key, value]) => `<option value="${key}" ${order.status === key ? "selected" : ""}>${value.label}</option>`).join("")}</select>${paidButton}${wa ? `<a class="wa-btn" href="${wa}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ""}<button class="icon-btn danger" onclick="deleteOrder('${esc(order.id)}')" aria-label="Excluir pedido">🗑</button></div></div></article>`;
   }).join("");
 }

@@ -2323,20 +2323,20 @@ button:focus-visible,a:focus-visible,[role="button"]:focus-visible,input:focus-v
         <div class="pickup-scanner-page">
           <div class="pickup-scanner-heading">
             <div class="pickup-scanner-heading-icon">📷</div>
-            <div><h3>Leitor de QR Code</h3><p>Leia o QR do cliente para localizar a encomenda e confirmar a retirada com segurança.</p></div>
+            <div><h3>Leitor de QR Code</h3><p>São duas conferências: primeiro o QR que o cliente mostra no celular; depois, o QR da etiqueta colada na sacola do mesmo pedido.</p></div>
           </div>
           <div class="pickup-scanner-grid">
             <section class="pickup-scanner-card">
-              <div class="pickup-scanner-step">1 · IDENTIFICAR O CLIENTE</div>
+              <div class="pickup-scanner-step" id="pickup-scanner-step-label">1 · IDENTIFICAR O CLIENTE</div>
               <div id="pickup-qr-reader" class="pickup-qr-reader">
-                <div class="pickup-camera-placeholder"><span>📷</span><strong>Câmera ainda não iniciada</strong><small>Inicie a câmera e aponte para o QR Code exibido pelo cliente.</small></div>
+                <div class="pickup-camera-placeholder"><span>📷</span><strong>Câmera ainda não iniciada</strong><small>Na primeira leitura, use o QR da tela do cliente. Na segunda, use o QR da etiqueta da sacola.</small></div>
               </div>
               <div class="pickup-camera-actions">
                 <button class="btn btn-primary" id="pickup-camera-start" type="button" onclick="startPickupQrScanner()">Abrir câmera</button>
                 <button class="btn btn-outline" id="pickup-camera-stop" type="button" onclick="stopPickupQrScanner()" disabled>Parar câmera</button>
               </div>
               <div id="pickup-scanner-status" class="pickup-scanner-status" role="status" aria-live="polite">A câmera precisa de permissão do navegador.</div>
-              <div class="pickup-manual-divider"><span>OU INFORME O CÓDIGO</span></div>
+              <div class="pickup-manual-divider"><span>OU INFORME O CÓDIGO DO CLIENTE</span></div>
               <label class="field"><span>Código do cliente (8 caracteres)</span><input id="pickup-manual-code" type="text" maxlength="8" placeholder="Ex.: A4B82C1D" autocomplete="off" autocapitalize="characters"></label>
               <button class="btn btn-outline pickup-manual-button" type="button" onclick="lookupPickupManualCode()">Localizar pedido pelo código</button>
             </section>
@@ -6365,11 +6365,40 @@ function setPickupScannerStatus(message,kind){
  const target=byId("pickup-scanner-status");
  if(target){target.textContent=message||"";target.className="pickup-scanner-status"+(kind?" "+kind:"");}
 }
+function updatePickupScannerControls(){
+ const start=byId("pickup-camera-start");
+ const stop=byId("pickup-camera-stop");
+ const step=byId("pickup-scanner-step-label");
+ const hasCustomer=Boolean(activePickupScan?.customerQrVerified);
+ const hasBag=Boolean(activePickupScan?.bagQrVerified);
+ if(step)step.textContent=hasCustomer?"2 · LER A ETIQUETA DA SACOLA":"1 · IDENTIFICAR O CLIENTE";
+ if(start&&!pickupQrScannerStarting){
+  if(pickupQrScannerInstance?.isScanning){
+   start.disabled=true;start.textContent="Câmera ativa";
+  }else if(hasBag){
+   start.disabled=true;start.textContent="Conferência concluída";
+  }else if(hasCustomer){
+   start.disabled=false;start.textContent="Ler QR da sacola";
+  }else{
+   start.disabled=false;start.textContent="Abrir câmera";
+  }
+ }
+ if(stop)stop.disabled=!(pickupQrScannerInstance?.isScanning);
+}
 window.startPickupQrScanner=async function(){
- if(pickupQrScannerStarting)return;
+ if(pickupQrScannerStarting||pickupQrBusy)return;
+ if(activePickupScan?.bagQrVerified){
+  setPickupScannerStatus("Esta leitura já foi concluída. Clique em Limpar consulta para iniciar outra retirada.","success");
+  updatePickupScannerControls();return;
+ }
  if(!(await userIsAdmin()))return;
+ if(pickupQrScannerInstance?.isScanning){
+  setPickupScannerStatus(activePickupScan?.customerQrVerified?"Câmera ativa. Aponte para o QR da etiqueta da sacola.":"Câmera ativa. Aponte para o QR do cliente.","success");
+  updatePickupScannerControls();return;
+ }
  pickupQrScannerStarting=true;
- const start=byId("pickup-camera-start"),stop=byId("pickup-camera-stop");
+ updatePickupScannerControls();
+ const start=byId("pickup-camera-start");
  if(start){start.disabled=true;start.textContent="Abrindo câmera…";}
  try{
   await ensurePickupScannerLibrary();
@@ -6378,32 +6407,33 @@ window.startPickupQrScanner=async function(){
    {facingMode:"environment"},
    {fps:10,qrbox:{width:250,height:250},aspectRatio:1},
    async decodedText=>{
-    if(pickupQrBusy)return;
+    if(pickupQrBusy||pickupQrScannerStarting)return;
     pickupQrBusy=true;
     try{
      await window.stopPickupQrScanner();
      await window.processPickupQrValue(decodedText);
-    }finally{pickupQrBusy=false;}
+    }finally{
+     pickupQrBusy=false;
+     updatePickupScannerControls();
+    }
    },
    ()=>{}
   );
-  if(start){start.textContent="Câmera ativa";start.disabled=true;}
-  if(stop)stop.disabled=false;
-  setPickupScannerStatus(activePickupScan?.customerQrVerified?"Câmera ativa. Agora aponte para o QR Code da sacola.":"Câmera ativa. Primeiro aponte para o QR Code do cliente.","success");
+  setPickupScannerStatus(activePickupScan?.customerQrVerified?"Agora aponte para o QR da etiqueta colada na sacola deste pedido.":"Aponte para o QR Code que o cliente está mostrando no celular.","success");
  }catch(error){
   const msg=String(error&&error.message||error);
   setPickupScannerStatus(/permission|notallowed|denied/i.test(msg)?"Permita o acesso à câmera nas configurações do navegador e tente novamente.":("Não foi possível abrir a câmera: "+msg),"error");
-  if(start){start.disabled=false;start.textContent="Tentar abrir câmera";}
-  if(stop)stop.disabled=true;
- }finally{pickupQrScannerStarting=false;}
+ }finally{
+  pickupQrScannerStarting=false;
+  updatePickupScannerControls();
+ }
 };
 window.stopPickupQrScanner=async function(){
- const start=byId("pickup-camera-start"),stop=byId("pickup-camera-stop");
+ const stop=byId("pickup-camera-stop");
  try{
   if(pickupQrScannerInstance&&pickupQrScannerInstance.isScanning)await pickupQrScannerInstance.stop();
  }catch(error){console.warn("Não foi possível parar a câmera:",error);}
- if(stop)stop.disabled=true;
- if(start){start.disabled=false;start.textContent="Abrir câmera";}
+ updatePickupScannerControls();
 };
 function parsePickupQrValue(value){
  const raw=String(value||"").trim();
@@ -6420,35 +6450,55 @@ window.processPickupQrValue=async function(value){
  if(!pickupApiUrl){setPickupScannerStatus("Configure a URL da API de agendamento antes de usar o leitor.","error");return;}
  setPickupScannerStatus("Validando código e consultando o pedido…","loading");
  resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⏳</span><strong>Consultando pedido…</strong><small>Estamos verificando o código com segurança.</small></div>';
+ let keepCustomerScan=Boolean(activePickupScan?.customerQrVerified&&!activePickupScan?.bagQrVerified);
  try{
   const parsed=parsePickupQrValue(value);
+  if(keepCustomerScan&&parsed.type!=="bag"){
+   throw new Error("O QR do cliente já foi validado. Agora leia o QR da etiqueta da sacola do mesmo pedido.");
+  }
   const idToken=await currentUser.getIdToken(true);
   let data;
-  let keepCustomerScan=false;
   if(parsed.type==="customer"){
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupQr",qrData:parsed.raw,idToken:idToken});
    activePickupScan={...data,qrToken:parsed.qrToken,customerQrVerified:true,bagQrVerified:false,scannedBagCode:""};
    renderPickupScannerResult();
-   setPickupScannerStatus("QR do cliente validado. Agora escaneie o QR Code impresso na sacola deste pedido.","success");
+   setPickupScannerStatus("QR do cliente validado. Clique em “Ler QR da sacola” e leia a etiqueta da sacola deste pedido.","success");
   }else if(parsed.type==="bag"){
-   if(!activePickupScan||!activePickupScan.customerQrVerified||!activePickupScan.orderDocId)throw new Error("Primeiro escaneie o QR Code que o cliente está mostrando no celular. Depois leia o QR da sacola.");
+   if(!activePickupScan||!activePickupScan.customerQrVerified||!activePickupScan.orderDocId){
+    keepCustomerScan=false;
+    throw new Error("Primeiro leia o QR Code que o cliente está mostrando no celular.");
+   }
    keepCustomerScan=true;
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupBagCode",bagCode:parsed.bagCode,expectedOrderDocId:activePickupScan.orderDocId,idToken:idToken});
-   if(String(data.orderDocId)!==String(activePickupScan.orderDocId))throw new Error("Esta sacola não pertence ao pedido apresentado pelo cliente.");
+   if(String(data.orderDocId)!==String(activePickupScan.orderDocId)){
+    throw new Error("Esta etiqueta não corresponde ao pedido apresentado pelo cliente. Confira a sacola e tente novamente.");
+   }
    activePickupScan={...activePickupScan,bagQrVerified:true,scannedBagCode:parsed.bagCode};
    renderPickupScannerResult();
-   setPickupScannerStatus("Os dois QR Codes correspondem ao mesmo pedido. Retirada pronta para confirmação.","success");
+   setPickupScannerStatus("Perfeito! O QR do cliente e o QR da sacola correspondem ao mesmo pedido.","success");
   }else{
+   if(keepCustomerScan)throw new Error("O QR do cliente já foi validado. Agora leia o QR da etiqueta da sacola.");
    data=await callPickupApi(pickupApiUrl,{action:"adminLookupCode",pickupCode:parsed.pickupCode,idToken:idToken});
    activePickupScan={...data,qrToken:data.qrToken,customerQrVerified:true,bagQrVerified:false,scannedBagCode:""};
    renderPickupScannerResult();
-   setPickupScannerStatus("Código do cliente localizado. Agora escaneie o QR Code da sacola correspondente.","success");
+   setPickupScannerStatus("Código do cliente localizado. Agora clique em “Ler QR da sacola” e leia a etiqueta da sacola.","success");
   }
  }catch(error){
   if(!keepCustomerScan)activePickupScan=null;
-  resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⚠️</span><strong>Não foi possível localizar a retirada</strong><small>'+esc(error.message||"Confira o QR Code e tente novamente.")+'</small></div>';
-  setPickupScannerStatus(error.message||"Falha ao validar o código.","error");
+  if(activePickupScan?.customerQrVerified){
+   renderPickupScannerResult();
+   const warning=document.createElement("div");
+   warning.className="pickup-lookup-warning";
+   warning.style.marginTop="12px";
+   warning.textContent=error.message||"Não foi possível validar a etiqueta. Tente novamente.";
+   resultBox.querySelector(".pickup-lookup-card")?.appendChild(warning);
+   setPickupScannerStatus(error.message||"Não foi possível validar a etiqueta da sacola.","error");
+  }else{
+   resultBox.innerHTML='<div class="pickup-scanner-empty"><span>⚠️</span><strong>Não foi possível localizar a retirada</strong><small>'+esc(error.message||"Confira o QR Code e tente novamente.")+'</small></div>';
+   setPickupScannerStatus(error.message||"Falha ao validar o código.","error");
+  }
  }
+ updatePickupScannerControls();
 };
 window.lookupPickupManualCode=async function(){
  const input=byId("pickup-manual-code");
@@ -6467,8 +6517,11 @@ function renderPickupScannerResult(){
  const statusInfo=item.bagQrVerified
   ?'<div class="pickup-lookup-pill">✓ CLIENTE E SACOLA CONFERIDOS</div>'
   :item.customerQrVerified
-   ?'<div class="pickup-lookup-warning">✓ QR DO CLIENTE VALIDADO<br>Agora escaneie o QR Code impresso na sacola deste pedido.</div>'
+   ?'<div class="pickup-lookup-warning">✓ QR DO CLIENTE VALIDADO<br>Agora leia o QR da etiqueta da sacola deste pedido.</div>'
    :'<div class="pickup-lookup-warning">Primeiro leia o QR Code apresentado pelo cliente no celular.</div>';
+ const nextStepAction=item.customerQrVerified&&!item.bagQrVerified
+  ?'<button class="btn btn-primary" type="button" onclick="startPickupQrScanner()">📷 Ler QR da sacola</button>'
+  :"";
  target.innerHTML=
   '<div class="pickup-lookup-card">'+
    '<div class="pickup-lookup-top"><h4>Pedido '+esc(item.orderNumber)+'</h4>'+statusInfo+'</div>'+
@@ -6478,24 +6531,33 @@ function renderPickupScannerResult(){
    '<div class="pickup-lookup-code"><span>CÓDIGO DA SACOLA</span><strong>'+esc(item.bagCode||"—")+'</strong></div>'+
    '<div class="pickup-lookup-actions">'+
     '<button class="btn pickup-lookup-print" type="button" onclick="printPickupBagLabel()">🖨️ Imprimir etiqueta da sacola</button>'+
+    nextStepAction+
     '<button class="btn btn-primary" type="button" onclick="completePickupFromScanner()" '+(item.customerQrVerified&&item.bagQrVerified?"":"disabled")+'>✓ Confirmar entrega ao cliente</button>'+
     '<button class="btn btn-outline" type="button" onclick="clearPickupScannerResult()">Limpar consulta</button>'+
    '</div>'+
-   '<p class="muted" style="font-size:10px;line-height:1.5">'+(item.bagQrVerified?"Os dois códigos foram conferidos. Confirme somente depois de entregar fisicamente a sacola.":"A retirada só poderá ser concluída depois de escanear o QR do cliente e, em seguida, o QR da sacola.")+'</p>'+
+   '<p class="muted" style="font-size:10px;line-height:1.5">'+(item.bagQrVerified?"Os dois códigos foram conferidos. Confirme somente depois de entregar fisicamente a sacola.":"A retirada só poderá ser concluída depois de conferir o QR do cliente e o QR da etiqueta da sacola correspondente.")+'</p>'+
   '</div>';
+ updatePickupScannerControls();
 }
-window.clearPickupScannerResult=function(){
+window.clearPickupScannerResult=async function(){
+ await window.stopPickupQrScanner();
  activePickupScan=null;
  const target=byId("pickup-scanner-result");
- if(target)target.innerHTML='<div class="pickup-scanner-empty"><span>📦</span><strong>Nenhum pedido localizado</strong><small>Leia o QR Code do próximo cliente.</small></div>';
- setPickupScannerStatus("Pronto para uma nova leitura.");
+ if(target)target.innerHTML='<div class="pickup-scanner-empty"><span>📦</span><strong>Nenhum pedido localizado</strong><small>Comece lendo o QR Code que o próximo cliente mostrar no celular.</small></div>';
+ setPickupScannerStatus("Pronto para uma nova retirada.");
  if(byId("pickup-manual-code"))byId("pickup-manual-code").value="";
+ updatePickupScannerControls();
 };
+let pickupQrCompleting=false;
 window.completePickupFromScanner=async function(){
  const item=activePickupScan;
+ if(pickupQrCompleting)return;
  if(!item||!item.customerQrVerified||!item.qrToken){setPickupScannerStatus("Leia primeiro o QR Code do cliente.","error");return;}
- if(!item.bagQrVerified||!item.scannedBagCode){setPickupScannerStatus("Leia também o QR Code impresso na sacola do pedido antes de confirmar.","error");return;}
+ if(!item.bagQrVerified||!item.scannedBagCode){setPickupScannerStatus("Leia também o QR Code da etiqueta da sacola antes de confirmar.","error");return;}
  if(!confirm("Confirma que entregou o pedido "+item.orderNumber+" ao cliente "+item.customerName+"? Esta ação não poderá ser desfeita."))return;
+ pickupQrCompleting=true;
+ const buttons=byId("pickup-scanner-result")?.querySelectorAll("button");
+ buttons?.forEach(button=>button.disabled=true);
  try{
   const idToken=await currentUser.getIdToken(true);
   const result=await callPickupApi(pickupApiUrl,{action:"adminComplete",orderDocId:item.orderDocId,qrToken:item.qrToken,bagCode:item.scannedBagCode,idToken:idToken});
@@ -6503,8 +6565,15 @@ window.completePickupFromScanner=async function(){
   const target=byId("pickup-scanner-result");
   if(target)target.innerHTML='<div class="pickup-scanner-empty"><span>✅</span><strong>Pedido '+esc(item.orderNumber)+' retirado!</strong><small>A retirada foi registrada, o código foi invalidado'+(result.emailSent===false?" e o e-mail não pôde ser enviado.":".")+'</small><button class="btn btn-outline" type="button" onclick="clearPickupScannerResult()">Próxima retirada</button></div>';
   activePickupScan=null;
- }catch(error){setPickupScannerStatus(error.message||"Não foi possível registrar a retirada.","error");}
+ }catch(error){
+  setPickupScannerStatus(error.message||"Não foi possível registrar a retirada.","error");
+  renderPickupScannerResult();
+ }finally{
+  pickupQrCompleting=false;
+  updatePickupScannerControls();
+ }
 };
+
 function ensurePickupQrLibraryAdmin(){
  if(window.QRCode)return Promise.resolve(window.QRCode);
  if(window.__printtechQrLoading)return window.__printtechQrLoading;

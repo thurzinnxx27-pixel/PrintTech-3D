@@ -5511,7 +5511,7 @@ function renderPackingOrders() {
   if (packingActiveTab !== "pending") return;
   if (window.QRCode) {
     target.querySelectorAll("[data-packing-qr]").forEach(node => {
-      try { new QRCode(node, { text: node.dataset.packingQr, width: 72, height: 72, colorDark: "#123b2b", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
+      try { new QRCode(node, { text: node.dataset.packingQr, width: 240, height: 240, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M }); }
       catch (error) { node.textContent = "QR indisponível"; }
     });
   }
@@ -5588,19 +5588,83 @@ function packingLabelData(order, itemIndex, unitIndex) {
   return { image, order: String(order.orderId || order.id), product: item.name || "Produto", customer: customer.name || "Cliente", unit: unitIndex + 1, qty: packingQty(item), color: item.color || "" };
 }
 function packingOpenPrint(title, labelsHtml) {
-  const popup = window.open("", "_blank", "width=720,height=820");
+  const popup = window.open("", "_blank", "width=520,height=560");
   if (!popup) { showToast("Permita a abertura de pop-ups para imprimir as etiquetas."); return; }
   popup.document.open();
-  popup.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>body{font:13px Arial,sans-serif;margin:10mm;color:#111}.packing-print-label{width:76mm;min-height:42mm;display:flex;gap:8px;align-items:center;padding:5mm;border:1px dashed #aaa;margin:0 0 5mm;break-inside:avoid}.packing-print-label img{width:27mm;height:27mm;object-fit:contain}.packing-print-label h2{font-size:16px;margin:4px 0}.packing-print-label p{font-size:10px;margin:5px 0}.packing-print-label small{font-size:9px}.packing-print-brand{font-size:10px;font-weight:bold;letter-spacing:1px;color:#167344}@media print{body{margin:0}.packing-print-label{border:0}}</style></head><body>${labelsHtml}</body></html>`);
+  popup.document.write(`<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title>
+<style>
+  @page { size: 50mm 30mm; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { width: 50mm; min-width: 50mm; margin: 0; padding: 0; background: #fff; color: #111; }
+  body { font-family: Arial, sans-serif; }
+  .packing-print-label {
+    width: 50mm; height: 30mm; min-height: 30mm; max-height: 30mm;
+    display: grid; grid-template-columns: 18mm minmax(0,1fr);
+    align-items: center; gap: 1.2mm; padding: 1.2mm; margin: 0;
+    overflow: hidden; background: #fff;
+    break-after: page; page-break-after: always;
+  }
+  .packing-print-label:last-child { break-after: auto; page-break-after: auto; }
+  .packing-print-qr {
+    display: block; width: 18mm; height: 18mm; max-width: 18mm; max-height: 18mm;
+    object-fit: contain; image-rendering: pixelated;
+  }
+  .packing-print-copy {
+    min-width: 0; max-width: 100%; display: flex; flex-direction: column;
+    justify-content: center; gap: .55mm; overflow: hidden; overflow-wrap: anywhere; line-height: 1.1;
+  }
+  .packing-print-brand { color: #078b3b; font-size: 4.8pt; line-height: 1.1; font-weight: 800; letter-spacing: .04em; }
+  .packing-print-order { color: #111; font-size: 7pt; line-height: 1.1; font-weight: 900; }
+  .packing-print-product {
+    color: #111; font-size: 5.2pt; line-height: 1.12; font-weight: 700;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  }
+  .packing-print-unit, .packing-print-customer {
+    color: #333; font-size: 4.5pt; line-height: 1.12;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  @media screen {
+    html, body { background: #eef1f4; }
+    .packing-print-label { margin: 14px auto; border: 1px dashed #b9c2cc; box-shadow: 0 3px 14px rgba(16,24,40,.12); }
+  }
+  @media print {
+    html, body { width: 50mm !important; min-width: 50mm !important; margin: 0 !important; padding: 0 !important; }
+    .packing-print-label { margin: 0 !important; border: 0 !important; box-shadow: none !important; }
+  }
+</style>
+</head>
+<body>
+${labelsHtml}
+</body>
+</html>`);
   popup.document.close();
-  setTimeout(() => { popup.focus(); popup.print(); }, 450);
+
+  const imagesReady = Array.from(popup.document.images).map(image => {
+    if (typeof image.decode === "function") return image.decode().catch(() => {});
+    if (image.complete) return Promise.resolve();
+    return new Promise(resolve => {
+      image.onload = resolve;
+      image.onerror = resolve;
+    });
+  });
+  Promise.all(imagesReady).then(() => {
+    setTimeout(() => {
+      try { popup.focus(); popup.print(); }
+      catch (error) { console.error("Não foi possível abrir a impressão da etiqueta:", error); }
+    }, 350);
+  });
 }
 function packingPrintOne(orderId, itemIndex, unitIndex) {
   const order = packingOrders.find(item => item.id === orderId);
   if (!order) return;
   const data = packingLabelData(order, itemIndex, unitIndex);
   if (!data.image) { showToast("O QR Code ainda está sendo preparado. Tente novamente em instantes."); return; }
-  const html = `<div class="packing-print-label"><img src="${data.image}" alt="QR Code"><div><div class="packing-print-brand">PRINTTECH 3D</div><h2>PEDIDO ${esc(data.order)}</h2><strong>${esc(data.product)}</strong><p>Unidade ${data.unit} de ${data.qty}${data.color ? " · " + esc(data.color) : ""}</p><small>${esc(data.customer)}</small></div></div>`;
+  const html = `<div class="packing-print-label"><img class="packing-print-qr" src="${data.image}" alt="QR Code"><div class="packing-print-copy"><div class="packing-print-brand">PRINTTECH 3D</div><div class="packing-print-order">PEDIDO ${esc(data.order)}</div><div class="packing-print-product">${esc(data.product)}</div><div class="packing-print-unit">UNID. ${data.unit}/${data.qty}${data.color ? " · " + esc(data.color) : ""}</div><div class="packing-print-customer">${esc(data.customer)}</div></div></div>`;
   packingOpenPrint("Etiqueta " + data.order, html);
 }
 function packingPrintAll(orderId) {
@@ -5611,7 +5675,7 @@ function packingPrintAll(orderId) {
     for (let unitIndex = 0; unitIndex < packingQty(item); unitIndex++) {
       const data = packingLabelData(order, itemIndex, unitIndex);
       if (!data.image) continue;
-      labels += `<div class="packing-print-label"><img src="${data.image}" alt="QR Code"><div><div class="packing-print-brand">PRINTTECH 3D</div><h2>PEDIDO ${esc(data.order)}</h2><strong>${esc(data.product)}</strong><p>Unidade ${data.unit} de ${data.qty}${data.color ? " · " + esc(data.color) : ""}</p><small>${esc(data.customer)}</small></div></div>`;
+      labels += `<div class="packing-print-label"><img class="packing-print-qr" src="${data.image}" alt="QR Code"><div class="packing-print-copy"><div class="packing-print-brand">PRINTTECH 3D</div><div class="packing-print-order">PEDIDO ${esc(data.order)}</div><div class="packing-print-product">${esc(data.product)}</div><div class="packing-print-unit">UNID. ${data.unit}/${data.qty}${data.color ? " · " + esc(data.color) : ""}</div><div class="packing-print-customer">${esc(data.customer)}</div></div></div>`;
     }
   });
   if (!labels) { showToast("Os QR Codes ainda estão sendo preparados. Tente novamente em instantes."); return; }
